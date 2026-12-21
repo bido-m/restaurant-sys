@@ -118,7 +118,7 @@ messageModel.belongsTo(conversationModel, { foreignKey: "conversation_id", as: "
 aiConfigModel.hasMany(channelConnectionModel, { foreignKey: "ai_config_id", as: "channelConnections" });
 channelConnectionModel.belongsTo(aiConfigModel, { foreignKey: "ai_config_id", as: "aiConfig" });
 
-customerModel.hasMany(orderModel, {foreignKey: "customer_id",as: "order",});
+customerModel.hasMany(orderModel, {foreignKey: "customer_id",as: "orders",});
 orderModel.belongsTo(customerModel, {foreignKey: "customer_id",as: "customer",});
 }
 
