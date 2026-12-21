@@ -14,6 +14,10 @@ export const orderModel = sequelize.define(
       allowNull: false,
       unique: true,
     },
+    customer_id: {
+      type: DataTypes.UUID,
+      allowNull: true,
+    },
     source: {
       type: DataTypes.ENUM(
         "web",
@@ -63,9 +67,18 @@ export const orderModel = sequelize.define(
         "in preparation",
         "out for delivery",
         "delivered",
+        "completed",
         "cancelled",
       ),
       defaultValue: "received",
+      allowNull: false,
+    },
+    payment_status: {
+      type: DataTypes.ENUM(
+        "paid",
+        "unpaid",
+      ),
+      defaultValue: "unpaid",
       allowNull: false,
     },
     subtotal: {

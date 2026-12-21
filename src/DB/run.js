@@ -16,6 +16,7 @@ import { aiConfigModel } from "./Models/aiConfig.model.js";
 import { conversationModel } from "./Models/conversation.model.js";
 import { messageModel } from "./Models/message.model.js";
 import { channelConnectionModel } from "./Models/channelConnection.model.js";
+import { customerModel } from "./Models/customer.model.js";
 
 export const setupRelation = () => {
 
@@ -116,5 +117,8 @@ messageModel.belongsTo(conversationModel, { foreignKey: "conversation_id", as: "
 
 aiConfigModel.hasMany(channelConnectionModel, { foreignKey: "ai_config_id", as: "channelConnections" });
 channelConnectionModel.belongsTo(aiConfigModel, { foreignKey: "ai_config_id", as: "aiConfig" });
+
+customerModel.hasMany(orderModel, {foreignKey: "customer_id",as: "order",});
+orderModel.belongsTo(customerModel, {foreignKey: "customer_id",as: "customer",});
 }
 

@@ -34,7 +34,7 @@ export const userModel = sequelize.define(
       allowNull: false,
     },
     role: {
-      type: DataTypes.ENUM("admin", "branch_manager"),
+      type: DataTypes.ENUM("owner", "branch_manager","casher","restaurant"),
       allowNull: false,
     },
     is_active: {
