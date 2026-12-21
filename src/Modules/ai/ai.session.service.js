@@ -6,7 +6,7 @@ import { AppError } from "../../utils/AppError.js";
 import { parsePagination } from "../../utils/branchAccess.js";
 import { enrichLocationContext, hasLocationSignal } from "../../utils/location.js";
 import { emitInboxEvent } from "../../utils/realtime.js";
-import { delCacheByPrefix, withCache } from "../../utils/ttlCache.js";
+import { delCacheByPrefix, getCache, setCache, withCache } from "../../utils/ttlCache.js";
 import { dispatchOutboundMessage } from "../channels/channel.dispatcher.js";
 import { DEFAULT_BUSINESS_CONFIG } from "./ai.rules.js";
 import { processAiChat } from "./ai.service.js";
@@ -114,6 +114,32 @@ const findOrCreateConversation = async ({
   }
 };
 
+const EXT_MSG_DEDUP_TTL_MS = 600_000;
+
+export const findExistingExternalMessage = async (externalIds = []) => {
+  const uniqueIds = [...new Set(externalIds.filter(Boolean).map(String))];
+  if (uniqueIds.length === 0) return null;
+
+  for (const id of uniqueIds) {
+    if (getCache(`ext:${id}`)) return { id, cached: true };
+  }
+
+  const found = await messageModel.findOne({
+    where:
+      uniqueIds.length === 1
+        ? { external_message_id: uniqueIds[0] }
+        : { external_message_id: { [Op.in]: uniqueIds } },
+    attributes: ["id"],
+  });
+
+  if (found) {
+    for (const id of uniqueIds) {
+      setCache(`ext:${id}`, true, EXT_MSG_DEDUP_TTL_MS);
+    }
+  }
+  return found;
+};
+
 const runAiWithSelfHeal = async ({
   conversation,
   previousInteractionId,
@@ -144,6 +170,7 @@ const runAiWithSelfHeal = async ({
       conversation.last_interaction_id
     ) {
       conversation.last_interaction_id = null;
+      await conversation.save().catch(() => {});
       return await processAiChat({
         message,
         media,
@@ -171,6 +198,7 @@ export const handleAiTurn = async ({
   mediaUploadPromise = null,
   sessionId = null,
   externalMessageId = null,
+  externalMessageIds = [],
   replyToExternalMessageId = null,
   customerName = null,
   previousInteractionId = null,
@@ -181,21 +209,22 @@ export const handleAiTurn = async ({
   user = null,
   onProcessingStart = null,
 } = {}) => {
-  if (externalMessageId) {
-    const existing = await messageModel.findOne({
-      where: { external_message_id: String(externalMessageId) },
-      attributes: ["id"],
-    });
-    if (existing) {
-      return {
-        duplicate: true,
-        skipped: true,
-        ai_active: false,
-        reply: null,
-        attachments: [],
-        handoff: null,
-      };
-    }
+  const dedupIds = [
+    ...new Set([externalMessageId, ...(externalMessageIds || [])].filter(Boolean).map(String)),
+  ];
+  const primaryExternalMessageId = externalMessageId
+    ? String(externalMessageId)
+    : dedupIds[dedupIds.length - 1] || null;
+
+  if (dedupIds.length > 0 && (await findExistingExternalMessage(dedupIds))) {
+    return {
+      duplicate: true,
+      skipped: true,
+      ai_active: false,
+      reply: null,
+      attachments: [],
+      handoff: null,
+    };
   }
 
   const dbConfig = await loadRuntimeBusinessConfig(businessSlug);
@@ -277,18 +306,51 @@ export const handleAiTurn = async ({
       conversation.customer_name = customerName;
     }
 
+    if (dedupIds.length > 0 && (await findExistingExternalMessage(dedupIds))) {
+      return {
+        duplicate: true,
+        skipped: true,
+        ai_active: false,
+        reply: null,
+        attachments: [],
+        handoff: null,
+      };
+    }
+
     const messageType = detectMessageType(media);
     const previewText = toPreview(effectiveMessage, `[${messageType}]`);
     const now = new Date();
 
-    const userMsg = await messageModel.create({
-      conversation_id: conversation.id,
-      role: "user",
-      message_type: messageType,
-      content: effectiveMessage?.trim() || (media ? `[${messageType} attachment]` : null),
-      media_url: mediaUrl || null,
-      external_message_id: externalMessageId || null,
-    });
+    let userMsg;
+    try {
+      userMsg = await messageModel.create({
+        conversation_id: conversation.id,
+        role: "user",
+        message_type: messageType,
+        content: effectiveMessage?.trim() || (media ? `[${messageType} attachment]` : null),
+        media_url: mediaUrl || null,
+        external_message_id: primaryExternalMessageId,
+      });
+    } catch (err) {
+      if (err?.name === "SequelizeUniqueConstraintError") {
+        for (const id of dedupIds) {
+          setCache(`ext:${id}`, true, EXT_MSG_DEDUP_TTL_MS);
+        }
+        return {
+          duplicate: true,
+          skipped: true,
+          ai_active: false,
+          reply: null,
+          attachments: [],
+          handoff: null,
+        };
+      }
+      throw err;
+    }
+
+    for (const id of dedupIds) {
+      setCache(`ext:${id}`, true, EXT_MSG_DEDUP_TTL_MS);
+    }
 
     conversation.last_message_preview = previewText;
     conversation.last_message_role = "user";
@@ -356,7 +418,7 @@ export const handleAiTurn = async ({
         user,
       });
     } catch (err) {
-      if (err instanceof AppError && err.statusCode === 400) {
+      if (err instanceof AppError && err.statusCode === 400 && channel === "web") {
         throw err;
       }
       console.error("AI Turn Fallback triggered:", err?.message || err);

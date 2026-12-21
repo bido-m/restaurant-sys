@@ -6,6 +6,7 @@ import { AppError } from "../../utils/AppError.js";
 
 const MAX_TOOL_ROUNDS = 6;
 const GEMINI_REQUEST_TIMEOUT_MS = 25_000;
+const TURN_TIME_BUDGET_MS = 38_000;
 const MIN_TOOL_MAX_TOKENS = 2048;
 const RETRY_MAX_TOKENS = 4096;
 
@@ -196,7 +197,11 @@ export const processAiChat = async ({
     let fcSteps =
       interaction.steps?.filter((s) => s.type === "function_call") || [];
 
-    while (fcSteps.length > 0 && rounds < MAX_TOOL_ROUNDS) {
+    while (
+      fcSteps.length > 0 &&
+      rounds < MAX_TOOL_ROUNDS &&
+      Date.now() - startedAt < TURN_TIME_BUDGET_MS
+    ) {
       rounds += 1;
       toolCallsCount += fcSteps.length;
 
@@ -251,13 +256,18 @@ export const processAiChat = async ({
     };
   } catch (error) {
     if (error instanceof AppError) throw error;
-    console.error("AI Service Error:", error?.message || error);
-    const status = error?.status === 400 ? 400 : 500;
-    throw new AppError(
+    const rawStatus = Number(error?.status ?? error?.statusCode) || 500;
+    console.error("AI Service Error:", rawStatus, error?.message || error);
+    const status = rawStatus === 400 ? 400 : 500;
+    const wrapped = new AppError(
       status,
       status === 400
         ? "تعذر معالجة طلب المحادثة، يرجى التحقق من البيانات أو بدء محادثة جديدة"
         : "حدث خطأ أثناء التواصل مع المساعد الذكي",
     );
+    if (previousInteractionId && (rawStatus === 400 || rawStatus === 404)) {
+      wrapped.retryFreshSession = true;
+    }
+    throw wrapped;
   }
 };

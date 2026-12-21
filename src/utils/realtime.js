@@ -2,6 +2,30 @@ import crypto from "node:crypto";
 import config from "./config.js";
 
 const PUSHER_TIMEOUT_MS = 3000;
+const MAX_PUSHER_PAYLOAD_BYTES = 9500;
+
+const compactEventData = (data) => {
+  const raw = JSON.stringify(data);
+  if (Buffer.byteLength(raw, "utf8") <= MAX_PUSHER_PAYLOAD_BYTES || !data || typeof data !== "object") {
+    return raw;
+  }
+
+  const trimMsg = (m) =>
+    m && typeof m === "object"
+      ? {
+          ...m,
+          ...(typeof m.content === "string" && { content: m.content.slice(0, 1000) }),
+          ...(Array.isArray(m.attachments) && { attachments: m.attachments.slice(0, 3) }),
+        }
+      : m;
+
+  return JSON.stringify({
+    ...data,
+    ...(data.message && { message: trimMsg(data.message) }),
+    ...(data.user_message && { user_message: trimMsg(data.user_message) }),
+    ...(data.assistant_message && { assistant_message: trimMsg(data.assistant_message) }),
+  });
+};
 
 /**
  * Emits a real-time event to Pusher via REST API using Node built-ins.
@@ -21,7 +45,7 @@ export const emitInboxEvent = async (
     const body = JSON.stringify({
       name: eventName,
       channels: [channelName],
-      data: JSON.stringify(data),
+      data: compactEventData(data),
     });
 
     const bodyMd5 = crypto.createHash("md5").update(body).digest("hex");

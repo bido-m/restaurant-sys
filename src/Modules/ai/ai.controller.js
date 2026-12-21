@@ -15,7 +15,6 @@ import {
   successUpdate,
 } from "../../services/success.response.js";
 import { AppError } from "../../utils/AppError.js";
-import { enrichLocationContext } from "../../utils/location.js";
 
 const parseBusinessConfig = (rawConfig) => {
   if (!rawConfig) return null;
@@ -57,10 +56,9 @@ const handleChatRequest = async (req, res, next, mode) => {
     const media = req.file
       ? { buffer: req.file.buffer, mimetype: req.file.mimetype }
       : null;
-    const enrichedMessage = await enrichLocationContext({ text: message });
 
     const data = await handleAiTurn({
-      message: enrichedMessage,
+      message: message || "",
       media,
       sessionId: session_id || external_user_id || null,
       externalMessageId: external_message_id || null,

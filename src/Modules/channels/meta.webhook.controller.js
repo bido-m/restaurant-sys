@@ -6,7 +6,9 @@ import {
   unwrapMetaRedirectUrl,
 } from "../../utils/location.js";
 import {
+  findExistingExternalMessage,
   handleAiTurn,
+  loadRuntimeBusinessConfig,
   updateMessageDeliveryStatus,
 } from "../ai/ai.session.service.js";
 import {
@@ -19,7 +21,10 @@ import {
 } from "./channel.service.js";
 
 const MEDIA_DOWNLOAD_TIMEOUT_MS = 8000;
+const MAX_MEDIA_DOWNLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const CLOUDINARY_TIMEOUT_MS = 6000;
+const WEBHOOK_MESSAGE_CONCURRENCY = 12;
+const WEBHOOK_STATUS_CONCURRENCY = 10;
 
 const cleanMimeType = (mime = "") =>
   String(mime).split(";")[0].trim().toLowerCase();
@@ -77,6 +82,10 @@ export const sniffMediaMimeType = (buffer, expectedKind = null) => {
 const coalesceSameTurnMessages = (items = []) => {
   const merged = [];
   for (const item of items) {
+    const itemIds = [
+      ...(item.externalMessageIds || []),
+      item.externalMessageId,
+    ].filter(Boolean);
     const prev = merged[merged.length - 1];
     const sameSender =
       prev &&
@@ -91,12 +100,15 @@ const coalesceSameTurnMessages = (items = []) => {
         ...(prev.locationCoords || []),
         ...(item.locationCoords || []),
       ];
+      prev.externalMessageIds = [
+        ...new Set([...(prev.externalMessageIds || []), ...itemIds]),
+      ];
       prev.externalMessageId = item.externalMessageId || prev.externalMessageId;
       prev.replyToExternalMessageId =
         prev.replyToExternalMessageId || item.replyToExternalMessageId || null;
       prev.customerName = prev.customerName || item.customerName;
     } else {
-      merged.push({ ...item });
+      merged.push({ ...item, externalMessageIds: [...new Set(itemIds)] });
     }
   }
   return merged;
@@ -378,7 +390,7 @@ export const normalizeMetaWebhookPayload = (body = {}) => {
         }
       }
     }
-    return { messages, statuses };
+    return { messages: coalesceSameTurnMessages(messages), statuses };
   }
 
   if (body.object === "page" || body.object === "instagram") {
@@ -521,8 +533,20 @@ export const downloadMetaMedia = async (mediaRef, accessToken) => {
       return null;
     }
 
+    const contentLength = Number(fileRes.headers.get("content-length") || 0);
+    if (contentLength > MAX_MEDIA_DOWNLOAD_BYTES) {
+      console.warn("Meta media exceeds 10MB limit (header):", contentLength);
+      void fileRes.body?.cancel?.().catch(() => {});
+      return null;
+    }
+
     const arrayBuf = await fileRes.arrayBuffer();
-    if (!arrayBuf.byteLength) return null;
+    if (!arrayBuf.byteLength || arrayBuf.byteLength > MAX_MEDIA_DOWNLOAD_BYTES) {
+      if (arrayBuf.byteLength > MAX_MEDIA_DOWNLOAD_BYTES) {
+        console.warn("Meta media exceeds 10MB limit (body):", arrayBuf.byteLength);
+      }
+      return null;
+    }
 
     const buffer = Buffer.from(arrayBuf);
     const sniffedMime = sniffMediaMimeType(buffer, mediaRef.expectedKind);
@@ -576,7 +600,47 @@ const uploadBufferToCloudinarySafe = (buffer, mimetype) => {
   return Promise.race([uploadPromise, timeoutPromise]);
 };
 
+const mapWithConcurrency = async (items, limit, worker) => {
+  if (!items.length) return [];
+  const results = new Array(items.length);
+  let cursor = 0;
+
+  const runner = async () => {
+    while (cursor < items.length) {
+      const idx = cursor++;
+      try {
+        results[idx] = { status: "fulfilled", value: await worker(items[idx]) };
+      } catch (reason) {
+        results[idx] = { status: "rejected", reason };
+      }
+    }
+  };
+
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, runner),
+  );
+  return results;
+};
+
+const groupMessagesBySender = (messages = []) => {
+  const buckets = new Map();
+  for (const msg of messages) {
+    const key = `${msg.channel}:${msg.externalAccountId}:${msg.senderId}`;
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(msg);
+  }
+  return [...buckets.values()];
+};
+
 const processIncomingMessage = async (item) => {
+  const dedupIds = [
+    ...(item.externalMessageIds || []),
+    item.externalMessageId,
+  ].filter(Boolean);
+  if (dedupIds.length > 0 && (await findExistingExternalMessage(dedupIds))) {
+    return;
+  }
+
   const conn = await findActiveChannelConnection({
     channel: item.channel,
     externalAccountId: item.externalAccountId,
@@ -589,17 +653,41 @@ const processIncomingMessage = async (item) => {
     return;
   }
 
-  let media = null;
-  let mediaUploadPromise = null;
+  const slug = conn.aiConfig?.slug || "default";
+  const runtimeCfg = await loadRuntimeBusinessConfig(slug).catch(() => null);
+  const channelAiEnabled =
+    runtimeCfg?.is_ai_enabled !== false &&
+    runtimeCfg?.enabled_channels?.[item.channel] !== false;
 
+  // Send immediate non-blocking typing indicator (~150ms) before media download / geocoding
+  if (channelAiEnabled) {
+    void sendTypingIndicator({
+      channel: item.channel,
+      externalAccountId: item.externalAccountId,
+      aiConfigId: conn.ai_config_id,
+      externalUserId: item.senderId,
+      messageId: item.externalMessageId,
+    }).catch(() => {});
+  }
+
+  const [media, enrichedText] = await Promise.all([
+    item.mediaRef
+      ? downloadMetaMedia(item.mediaRef, conn.access_token)
+      : Promise.resolve(null),
+    enrichLocationContext({
+      text: item.text,
+      coordsList: item.locationCoords,
+    }),
+  ]);
+
+  let mediaUploadPromise = null;
   if (item.mediaRef) {
-    media = await downloadMetaMedia(item.mediaRef, conn.access_token);
     if (media?.buffer) {
       mediaUploadPromise = uploadBufferToCloudinarySafe(
         media.buffer,
         media.mimetype,
       );
-    } else if (!item.text?.trim()) {
+    } else if (!enrichedText?.trim()) {
       console.warn(
         `Unable to download media for ${item.channel}:${item.externalMessageId}`,
       );
@@ -614,30 +702,18 @@ const processIncomingMessage = async (item) => {
     }
   }
 
-  const enrichedText = await enrichLocationContext({
-    text: item.text,
-    coordsList: item.locationCoords,
-  });
-
   const turn = await handleAiTurn({
     message: enrichedText,
     media,
     mediaUploadPromise,
     sessionId: item.senderId,
     externalMessageId: item.externalMessageId,
+    externalMessageIds: item.externalMessageIds || [],
     replyToExternalMessageId: item.replyToExternalMessageId || null,
     customerName: item.customerName,
-    businessSlug: conn.aiConfig?.slug || "default",
+    businessSlug: slug,
     mode: "customer",
     channel: item.channel,
-    onProcessingStart: () =>
-      sendTypingIndicator({
-        channel: item.channel,
-        externalAccountId: item.externalAccountId,
-        aiConfigId: conn.ai_config_id,
-        externalUserId: item.senderId,
-        messageId: item.externalMessageId,
-      }),
   });
 
   if (turn.skipped || !turn.reply) return;
@@ -699,14 +775,28 @@ export const handleMetaWebhook = async (req, res) => {
 
   try {
     const { messages, statuses } = normalizeMetaWebhookPayload(req.body);
+    const senderQueues = groupMessagesBySender(messages);
 
-    // Process status updates (✓ / ✓✓ / read / failed) and incoming messages concurrently & isolated
-    const results = await Promise.allSettled([
-      ...statuses.map((st) => updateMessageDeliveryStatus(st)),
-      ...messages.map((msg) => processIncomingMessage(msg)),
+    // Serialize same-sender messages in exact arrival order while running distinct users/statuses with bounded concurrency
+    const [statusResults, queueResults] = await Promise.all([
+      mapWithConcurrency(statuses, WEBHOOK_STATUS_CONCURRENCY, (st) =>
+        updateMessageDeliveryStatus(st),
+      ),
+      mapWithConcurrency(senderQueues, WEBHOOK_MESSAGE_CONCURRENCY, async (queue) => {
+        for (const msg of queue) {
+          try {
+            await processIncomingMessage(msg);
+          } catch (err) {
+            console.error(
+              `Meta incoming message failed (${msg.channel}:${msg.externalMessageId}):`,
+              err?.message || err,
+            );
+          }
+        }
+      }),
     ]);
 
-    for (const r of results) {
+    for (const r of [...statusResults, ...queueResults]) {
       if (r.status === "rejected") {
         console.error(
           "Meta webhook task failed:",

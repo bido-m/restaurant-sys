@@ -3,6 +3,33 @@ import { findActiveChannelConnection } from "./channel.service.js";
 
 const META_API_TIMEOUT_MS = 8000;
 const TYPING_TIMEOUT_MS = 2500;
+const CHANNEL_TEXT_LIMITS = {
+  instagram: 1000,
+  messenger: 2000,
+  whatsapp: 4096,
+};
+
+export const splitMessageChunks = (text = "", maxLen = 1000) => {
+  const clean = String(text || "").trim();
+  if (!clean) return [];
+  if (clean.length <= maxLen) return [clean];
+
+  const chunks = [];
+  let remaining = clean;
+  while (remaining.length > maxLen) {
+    let splitIdx = remaining.lastIndexOf("\n", maxLen);
+    if (splitIdx < Math.floor(maxLen * 0.4)) {
+      splitIdx = remaining.lastIndexOf(" ", maxLen);
+    }
+    if (splitIdx <= 0) {
+      splitIdx = maxLen;
+    }
+    chunks.push(remaining.slice(0, splitIdx).trim());
+    remaining = remaining.slice(splitIdx).trim();
+  }
+  if (remaining) chunks.push(remaining);
+  return chunks.filter(Boolean);
+};
 
 const postToMetaGraph = async (
   url,
@@ -32,58 +59,67 @@ const sendWhatsAppTurn = async ({ conn, to, text, attachments = [] }) => {
   const url = `https://graph.facebook.com/${config.META_GRAPH_VERSION}/${conn.external_account_id}/messages`;
   let primaryMessageId = null;
 
-  for (const att of attachments) {
+  for (const att of attachments.slice(0, 5)) {
     if (!att?.url) continue;
     const isDoc = att.type === "document";
-    await postToMetaGraph(url, conn.access_token, {
-      messaging_product: "whatsapp",
-      to,
-      type: isDoc ? "document" : "image",
-      ...(isDoc
-        ? { document: { link: att.url, filename: att.title || "menu.pdf" } }
-        : { image: { link: att.url, ...(att.title && { caption: att.title }) } }),
-    });
+    try {
+      await postToMetaGraph(url, conn.access_token, {
+        messaging_product: "whatsapp",
+        to,
+        type: isDoc ? "document" : "image",
+        ...(isDoc
+          ? { document: { link: att.url, filename: att.title || "menu.pdf" } }
+          : { image: { link: att.url, ...(att.title && { caption: att.title }) } }),
+      });
+    } catch (err) {
+      console.warn("WhatsApp attachment skipped:", err?.message || err);
+    }
   }
 
-  if (text) {
+  for (const chunk of splitMessageChunks(text, CHANNEL_TEXT_LIMITS.whatsapp)) {
     const data = await postToMetaGraph(url, conn.access_token, {
       messaging_product: "whatsapp",
       to,
       type: "text",
-      text: { body: text },
+      text: { body: chunk },
     });
-    primaryMessageId = data?.messages?.[0]?.id || null;
+    primaryMessageId = data?.messages?.[0]?.id || primaryMessageId;
   }
 
   return primaryMessageId;
 };
 
-const sendMetaPageTurn = async ({ conn, to, text, attachments = [] }) => {
+const sendMetaPageTurn = async ({ conn, channel, to, text, attachments = [] }) => {
   // Explicit asset ID works for both Facebook Page tokens and Instagram Unified Login system user tokens
   const url = `https://graph.facebook.com/${config.META_GRAPH_VERSION}/${conn.external_account_id}/messages`;
+  const textLimit = CHANNEL_TEXT_LIMITS[channel] || 1000;
   let primaryMessageId = null;
 
-  for (const att of attachments) {
+  for (const att of attachments.slice(0, 5)) {
     if (!att?.url) continue;
-    await postToMetaGraph(url, conn.access_token, {
-      recipient: { id: to },
-      messaging_type: "RESPONSE",
-      message: {
-        attachment: {
-          type: att.type === "document" ? "file" : "image",
-          payload: { url: att.url, is_reusable: true },
+    try {
+      await postToMetaGraph(url, conn.access_token, {
+        recipient: { id: to },
+        messaging_type: "RESPONSE",
+        message: {
+          attachment: {
+            type: att.type === "document" ? "file" : "image",
+            payload: { url: att.url, is_reusable: true },
+          },
         },
-      },
-    });
+      });
+    } catch (err) {
+      console.warn(`${channel} attachment skipped:`, err?.message || err);
+    }
   }
 
-  if (text) {
+  for (const chunk of splitMessageChunks(text, textLimit)) {
     const data = await postToMetaGraph(url, conn.access_token, {
       recipient: { id: to },
       messaging_type: "RESPONSE",
-      message: { text },
+      message: { text: chunk },
     });
-    primaryMessageId = data?.message_id || null;
+    primaryMessageId = data?.message_id || primaryMessageId;
   }
 
   return primaryMessageId;
@@ -136,6 +172,7 @@ export const dispatchOutboundMessage = async ({
           })
         : await sendMetaPageTurn({
             conn,
+            channel,
             to: externalUserId,
             text,
             attachments,

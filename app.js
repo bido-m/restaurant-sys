@@ -50,7 +50,9 @@ app.get("/", (req, res) => {
   });
 });
 app.use(globalError);
-app.listen(3000, () => {
-  console.log("Server Is Running....");
-});
+if (!process.env.VERCEL) {
+  app.listen(3000, () => {
+    console.log("Server Is Running....");
+  });
+}
 export default app;

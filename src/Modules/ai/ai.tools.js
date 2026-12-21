@@ -257,13 +257,16 @@ const restaurantTools = [
         };
       }
 
-      const categories = await categoryModel.findAll({
-        attributes: ["id", "name", "branch_id"],
-        order: [["name", "ASC"]],
+      const categories = await withCache("tool:menu_cats", TOOL_CACHE_TTL_MS, async () => {
+        const rows = await categoryModel.findAll({
+          attributes: ["id", "name", "branch_id"],
+          order: [["name", "ASC"]],
+        });
+        return rows.map((c) => c.toJSON());
       });
       return {
         sent_as_attachments: false,
-        categories: categories.map((c) => c.toJSON()),
+        categories,
       };
     },
   },
@@ -351,6 +354,7 @@ const restaurantTools = [
             where: { branch_id },
             attributes: ["id"],
           });
+          if (branchCats.length === 0) return [];
           where.category_id = { [Op.in]: branchCats.map((c) => c.id) };
         }
 
