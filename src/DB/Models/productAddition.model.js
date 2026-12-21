@@ -25,5 +25,11 @@ export const productAdditionModel = sequelize.define(
   },
   {
     timestamps: true,
+    indexes: [
+    {
+      unique: true,
+      fields: ["product_id", "addition_id"],
+    },
+  ],
   },
 );

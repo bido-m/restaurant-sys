@@ -15,7 +15,7 @@ export const discountModel = sequelize.define(
     },
     category_id: {
       type: DataTypes.UUID,
-      allowNull: false,
+      allowNull: true,
     },
     product_id: {
       type: DataTypes.UUID,
@@ -44,5 +44,17 @@ export const discountModel = sequelize.define(
   },
   {
     timestamps: true,
+    validate: {
+    validDiscountTarget() {
+      const hasCategory = this.category_id != null;
+      const hasProduct = this.product_id != null;
+
+      if (hasCategory === hasProduct) {
+        throw new Error(
+          "Discount must target either a category or a product, not both."
+        );
+      }
+    },
+  },
   },
 );

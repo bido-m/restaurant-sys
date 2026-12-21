@@ -67,6 +67,7 @@ export const orderModel = sequelize.define(
         "in preparation",
         "out for delivery",
         "delivered",
+        "ready",
         "completed",
         "cancelled",
       ),
