@@ -3,10 +3,12 @@ import { uuidField, uuidParamSchema } from "../../utils/validationHelpers.js";
 
 const ORDER_STATUSES = [
   "received",
-  "in preparation",
-  "out for delivery",
-  "delivered",
-  "cancelled",
+        "in preparation",
+        "out for delivery",
+        "delivered",
+        "ready",
+        "completed",
+        "cancelled",
 ];
 
 const additionItemSchema = Joi.object({

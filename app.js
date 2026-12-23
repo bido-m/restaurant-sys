@@ -37,6 +37,8 @@ app.use("/order", allRouter.orderRouter);
 app.use("/ai", allRouter.aiRouter);
 app.use("/channels", allRouter.channelRouter);
 app.use("/webhooks", allRouter.metaWebhookRouter);
+app.use("/customers", allRouter.customerRouter);
+app.use("/sales", allRouter.salesRouter);
 app.get(
   "/menu",
   apiAuth,

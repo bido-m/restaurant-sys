@@ -516,6 +516,8 @@ export const updateOrderStatusService = async ({ id, status, user }) => {
     "in preparation",
     "out for delivery",
     "delivered",
+    "ready",
+    "completed",
     "cancelled",
   ];
   if (!validStatuses.includes(status)) {
@@ -536,6 +538,21 @@ export const updateOrderStatusService = async ({ id, status, user }) => {
   await order.save();
   return order;
 };
+
+export const updatePaymentStatusService = async ({ id, status, user }) => {
+  const validStatuses = [
+    "paid",
+    "unpaid",
+  ];
+  if (!validStatuses.includes(status)) {
+    throw new AppError(400, "Invalid payment status!");
+  }
+  const order = await orderModel.findByPk(id);
+  if (!order) throw new AppError(404, "Order Not Found!");
+  order.payment_status = status;
+  await order.save();
+  return order;
+}
 
 /**
  * Updates an existing order in-place (preserving tracking_code) while status is still 'received'.

@@ -13,6 +13,8 @@ import orderRouter from "./Modules/order/order.routes.js";
 import aiRouter from "./Modules/ai/ai.routes.js";
 import channelRouter from "./Modules/channels/channel.routes.js";
 import metaWebhookRouter from "./Modules/channels/meta.webhook.routes.js";
+import customerRouter from "./Modules/customers/customer.route.js";
+import salesRouter from "./Modules/sales/sales.route.js";
 export {
   authRouter,
   branchRouter,
@@ -29,4 +31,6 @@ export {
   aiRouter,
   channelRouter,
   metaWebhookRouter,
+  customerRouter,
+  salesRouter,
 };

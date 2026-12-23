@@ -3,6 +3,7 @@ import {
   getAllOrdersService,
   getOneOrderService,
   updateOrderStatusService,
+  updatePaymentStatusService
 } from "./order.service.js";
 import { successCreate, successFetch, successUpdate } from "../../services/success.response.js";
 
@@ -43,6 +44,17 @@ export const updateStatus = async (req, res, next) => {
     const { id } = req.params;
     const { status } = req.body;
     const data = await updateOrderStatusService({ id, status, user: req.user });
+    successUpdate({ res, data });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const updatePaymentStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    const data = await updatePaymentStatusService({ id, status, user: req.user });
     successUpdate({ res, data });
   } catch (error) {
     return next(error);

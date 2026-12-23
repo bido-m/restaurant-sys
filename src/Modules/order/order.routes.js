@@ -4,6 +4,7 @@ import {
   getAllOrders,
   getOneOrder,
   updateStatus,
+  updatePaymentStatus,
 } from "./order.controller.js";
 import { authentication } from "../../middleware/authentication.middle.js";
 import { authorization } from "../../middleware/authorization.middle.js";
@@ -50,6 +51,12 @@ router.patch(
   ...managerAccess,
   validationMiddle(updateOrderStatusSchema),
   updateStatus,
+);
+
+router.patch(
+  "/:id/payment-status",
+  ...managerAccess,
+  updatePaymentStatus,
 );
 
 export default router;
