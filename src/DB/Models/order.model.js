@@ -74,14 +74,15 @@ export const orderModel = sequelize.define(
       defaultValue: "received",
       allowNull: false,
     },
+    shift_id: { type: DataTypes.UUID, allowNull: true },
     payment_status: {
-      type: DataTypes.ENUM(
-        "paid",
-        "unpaid",
-      ),
+      type: DataTypes.ENUM("unpaid", "partial", "paid", "refunded"),
       defaultValue: "unpaid",
       allowNull: false,
     },
+    cancelled_by: { type: DataTypes.UUID, allowNull: true },
+    cancel_reason: { type: DataTypes.STRING(255), allowNull: true },
+    cancelled_at: { type: DataTypes.DATE, allowNull: true },
     subtotal: {
       type: DataTypes.DECIMAL(10, 2),
       allowNull: false,

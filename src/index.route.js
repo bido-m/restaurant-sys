@@ -15,6 +15,10 @@ import channelRouter from "./Modules/channels/channel.routes.js";
 import metaWebhookRouter from "./Modules/channels/meta.webhook.routes.js";
 import customerRouter from "./Modules/customers/customer.route.js";
 import salesRouter from "./Modules/sales/sales.route.js";
+import kitchenStationRouter from "./Modules/kitchenStation/kitchenStation.routes.js";
+import shiftRouter from "./Modules/shift/shift.routes.js";
+import analyticsRouter from "./Modules/analytics/analytics.routes.js";
+import complaintRouter from "./Modules/complaint/complaint.routes.js";
 export {
   authRouter,
   branchRouter,
@@ -33,4 +37,8 @@ export {
   metaWebhookRouter,
   customerRouter,
   salesRouter,
+  kitchenStationRouter,
+  shiftRouter,
+  analyticsRouter,
+  complaintRouter,
 };

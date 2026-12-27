@@ -12,6 +12,9 @@ import { sizeModel } from "../../DB/Models/size.model.js";
 import { productAdditionModel } from "../../DB/Models/productAddition.model.js";
 import { additionModel } from "../../DB/Models/addition.model.js";
 import { discountModel } from "../../DB/Models/discount.model.js";
+import { orderPaymentModel } from "../../DB/Models/orderPayment.model.js";
+import { refundModel } from "../../DB/Models/refund.model.js";
+import { cashierShiftModel } from "../../DB/Models/cashierShift.model.js";
 import { AppError } from "../../utils/AppError.js";
 import { parsePagination } from "../../utils/branchAccess.js";
 import {
@@ -22,6 +25,7 @@ import {
   nextPrefixedCode,
   normalizePrefixedCode,
 } from "../../utils/trackingCode.js";
+import { emitInboxEvent } from "../../utils/realtime.js";
 
 const isDiscountCurrentlyValid = (discount, now) => {
   if (!discount || !discount.is_active) return false;
@@ -246,6 +250,8 @@ const prepareOrderCalculation = async (orderPayload, transaction = null) => {
       total_price: lineTotal,
       has_discount: Boolean(appliedDiscount && lineDiscount > 0),
       additions: verifiedAdditions,
+      kitchen_station_id: product.category?.kitchen_station_id || null,
+      notes: item.notes || null,
     });
   }
 
@@ -308,6 +314,8 @@ const insertOrderDetailsGraph = async (orderId, preparedItems, transaction) => {
         quantity: item.quantity,
         total_price: item.total_price,
         has_discount: item.has_discount,
+        kitchen_station_id: item.kitchen_station_id,
+        notes: item.notes,
       },
       { transaction },
     );
@@ -369,6 +377,11 @@ export const createOrderService = async (orderPayload) => {
     await insertOrderDetailsGraph(order.id, calc.preparedItems, transaction);
 
     await transaction.commit();
+    void emitInboxEvent(
+      "order_created",
+      { order_id: order.id, tracking_code: order.tracking_code, branch_id: order.branch_id },
+      `branch-${order.branch_id}`,
+    );
     return order;
   } catch (error) {
     await transaction.rollback();
@@ -377,7 +390,7 @@ export const createOrderService = async (orderPayload) => {
 };
 
 export const getAllOrdersService = async ({ user, query }) => {
-  const { status, order_type, source, branch_id, phone, tracking_code } = query;
+  const { status, order_type, source, branch_id, phone, tracking_code, kitchen_station_id } = query;
   const { limit, offset } = parsePagination(query);
   const where = {};
 
@@ -396,9 +409,21 @@ export const getAllOrdersService = async ({ user, query }) => {
 
   return await orderModel.findAndCountAll({
     where,
-    order: [["createdAt", "DESC"]],
-    ...(limit !== undefined && { limit, offset }),
-  });
+    distinct: true,
+    ...(kitchen_station_id && {
+      include: [
+        {
+          model: orderDetailsModel,
+          as: "items",
+          where: { kitchen_station_id },
+          required: true,
+          include: [{ model: orderDetailAdditionModel, as: "additions" }],
+        },
+      ],
+  }),
+  order: [["createdAt", "DESC"]],
+  ...(limit !== undefined && { limit, offset }),
+});
 };
 
 export const getOneOrderService = async ({ id, user }) => {
@@ -536,6 +561,11 @@ export const updateOrderStatusService = async ({ id, status, user }) => {
   }
   order.order_status = status;
   await order.save();
+  void emitInboxEvent(
+    "order_status_updated",
+    { order_id: order.id, tracking_code: order.tracking_code, status: order.order_status },
+    `branch-${order.branch_id}`,
+  );
   return order;
 };
 
@@ -728,5 +758,181 @@ export const updateOrderService = async ({
   } catch (error) {
     await transaction.rollback();
     throw error;
+  }
+};
+
+export const updateOrderItemStatusService = async ({ id, itemId, item_status, user }) => {
+  const valid = ["pending", "preparing", "ready"];
+  if (!valid.includes(item_status)) {
+    throw new AppError(400, "حالة الصنف غير صالحة");
+  }
+
+  const order = await orderModel.findByPk(id);
+  if (!order) throw new AppError(404, "الطلب غير موجود");
+  if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
+    throw new AppError(403, "غير مصرح لك بتعديل هذا الطلب");
+  }
+
+  const item = await orderDetailsModel.findOne({ where: { id: itemId, order_id: id } });
+  if (!item) throw new AppError(404, "الصنف غير موجود في هذا الطلب");
+
+  item.item_status = item_status;
+  await item.save();
+
+  void emitInboxEvent(
+    "order_item_updated",
+    { order_id: id, item_id: itemId, item_status, kitchen_station_id: item.kitchen_station_id },
+    `branch-${order.branch_id}`,
+  );
+
+  const notReadyCount = await orderDetailsModel.count({
+    where: { order_id: id, item_status: { [Op.ne]: "ready" } },
+  });
+
+  if (notReadyCount === 0 && order.order_status !== "ready") {
+    order.order_status = "ready";
+    await order.save();
+
+    void emitInboxEvent(
+      "order_status_updated",
+      { order_id: order.id, tracking_code: order.tracking_code, status: "ready" },
+      `branch-${order.branch_id}`,
+    );
+  }
+
+  return { item, order_status: order.order_status };
+};
+
+export const addOrderPaymentsService = async ({ id, payments = [], user }) => {
+  if (!Array.isArray(payments) || payments.length === 0) {
+    throw new AppError(400, "يجب إرسال طريقة دفع واحدة على الأقل");
+  }
+
+  const transaction = await sequelize.transaction();
+  try {
+    const order = await orderModel.findByPk(id, { transaction });
+    if (!order) throw new AppError(404, "الطلب غير موجود");
+    if (order.order_status === "cancelled") {
+      throw new AppError(400, "لا يمكن تحصيل طلب ملغي");
+    }
+    if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
+      throw new AppError(403, "غير مصرح لك بالتعامل مع هذا الطلب");
+    }
+
+    const openShift = await cashierShiftModel.findOne({
+      where: { user_id: user.id, branch_id: order.branch_id, status: "open" },
+      transaction,
+    });
+
+    const validMethods = ["cash", "card", "wallet", "instapay"];
+    for (const p of payments) {
+      if (!validMethods.includes(p.method) || Number(p.amount) <= 0) {
+        throw new AppError(400, "بيانات الدفع غير صالحة");
+      }
+      await orderPaymentModel.create(
+        {
+          order_id: order.id,
+          shift_id: openShift?.id || null,
+          created_by: user.id,
+          method: p.method,
+          amount: Number(p.amount),
+          reference_number: p.reference_number || null,
+        },
+        { transaction },
+      );
+    }
+
+    const allPaid = await orderPaymentModel.sum("amount", {
+      where: { order_id: order.id, status: "paid" },
+      transaction,
+    });
+
+    order.payment_status = Number(allPaid) >= Number(order.total_amount) ? "paid" : "partial";
+    if (!order.shift_id && openShift) order.shift_id = openShift.id;
+    await order.save({ transaction });
+
+    await transaction.commit();
+    return { order_status: order.order_status, payment_status: order.payment_status, paid: Number(allPaid) };
+  } catch (err) {
+    await transaction.rollback();
+    throw err;
+  }
+};
+
+export const cancelOrderByStaffService = async ({ id, reason, user }) => {
+  if (!reason) throw new AppError(400, "سبب الإلغاء مطلوب");
+
+  const order = await orderModel.findByPk(id);
+  if (!order) throw new AppError(404, "الطلب غير موجود");
+  if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
+    throw new AppError(403, "غير مصرح لك بإلغاء هذا الطلب");
+  }
+  if (order.order_status === "cancelled") {
+    throw new AppError(400, "الطلب ملغي بالفعل");
+  }
+
+  order.order_status = "cancelled";
+  order.cancelled_by = user.id;
+  order.cancel_reason = reason;
+  order.cancelled_at = new Date();
+  await order.save();
+
+  return order;
+};
+
+export const refundOrderService = async ({ id, refund_type, amount, method, reason, items, user }) => {
+  const validMethods = ["cash", "card", "wallet", "instapay"];
+  if (!["full", "partial"].includes(refund_type)) throw new AppError(400, "نوع المرتجع غير صالح");
+  if (!validMethods.includes(method)) throw new AppError(400, "طريقة رد المبلغ غير صالحة");
+  if (!amount || Number(amount) <= 0 || !reason) throw new AppError(400, "المبلغ والسبب مطلوبين");
+
+  const transaction = await sequelize.transaction();
+  try {
+    const order = await orderModel.findByPk(id, { transaction });
+    if (!order) throw new AppError(404, "الطلب غير موجود");
+    if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
+      throw new AppError(403, "غير مصرح لك بعمل مرتجع لهذا الطلب");
+    }
+
+    const totalPaid = Number(
+      (await orderPaymentModel.sum("amount", { where: { order_id: id, status: "paid" }, transaction })) || 0,
+    );
+    const totalRefunded = Number(
+      (await refundModel.sum("amount", { where: { order_id: id }, transaction })) || 0,
+    );
+
+    if (totalRefunded + Number(amount) > totalPaid) {
+      throw new AppError(400, "مبلغ المرتجع أكبر من المبلغ المدفوع المتاح");
+    }
+
+    const openShift = await cashierShiftModel.findOne({
+      where: { user_id: user.id, branch_id: order.branch_id, status: "open" },
+      transaction,
+    });
+
+    const refund = await refundModel.create(
+      {
+        order_id: id,
+        shift_id: openShift?.id || null,
+        approved_by: user.id,
+        refund_type,
+        amount: Number(amount),
+        method,
+        reason,
+        items: items || null,
+      },
+      { transaction },
+    );
+
+    if (totalRefunded + Number(amount) >= totalPaid) {
+      order.payment_status = "refunded";
+      await order.save({ transaction });
+    }
+
+    await transaction.commit();
+    return refund;
+  } catch (err) {
+    await transaction.rollback();
+    throw err;
   }
 };

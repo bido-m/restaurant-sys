@@ -25,10 +25,10 @@ export const productSizeModel = sequelize.define(
   {
     timestamps: true,
     indexes: [
-    {
-      unique: true,
-      fields: ["product_id", "size_id"],
-    },
-  ],
+      {
+        unique: true,
+        fields: ["product_id", "size_id"],
+      },
+    ],
   },
 );

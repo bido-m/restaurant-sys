@@ -11,3 +11,5 @@ router.route("/").get(apiAuth, authentication, authorization([]), customer.getAl
 router.route("/vip").get(apiAuth, authentication, authorization([]), customer.getAllVip);
 
 router.route("/:id").get(apiAuth, authentication, authorization([]), customer.getOne);
+
+export default router;

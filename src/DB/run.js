@@ -17,6 +17,11 @@ import { conversationModel } from "./Models/conversation.model.js";
 import { messageModel } from "./Models/message.model.js";
 import { channelConnectionModel } from "./Models/channelConnection.model.js";
 import { customerModel } from "./Models/customer.model.js";
+import { kitchenStationModel } from "./Models/kitchenStation.model.js";
+import { cashierShiftModel } from "./Models/cashierShift.model.js";
+import { cashMovementModel } from "./Models/cashMovement.model.js";
+import { orderPaymentModel } from "./Models/orderPayment.model.js";
+import { refundModel } from "./Models/refund.model.js";
 
 export const setupRelation = () => {
 
@@ -120,5 +125,38 @@ channelConnectionModel.belongsTo(aiConfigModel, { foreignKey: "ai_config_id", as
 
 customerModel.hasMany(orderModel, {foreignKey: "customer_id",as: "orders",});
 orderModel.belongsTo(customerModel, {foreignKey: "customer_id",as: "customer",});
+
+branchModel.hasMany(kitchenStationModel, { foreignKey: "branch_id", as: "kitchenStations" });
+kitchenStationModel.belongsTo(branchModel, { foreignKey: "branch_id", as: "branch" });
+
+kitchenStationModel.hasMany(categoryModel, { foreignKey: "kitchen_station_id", as: "categories" });
+categoryModel.belongsTo(kitchenStationModel, { foreignKey: "kitchen_station_id", as: "kitchenStation" });
+
+kitchenStationModel.hasMany(orderDetailsModel, { foreignKey: "kitchen_station_id", as: "orderItems" });
+orderDetailsModel.belongsTo(kitchenStationModel, { foreignKey: "kitchen_station_id", as: "kitchenStation" });
+
+branchModel.hasMany(cashierShiftModel, { foreignKey: "branch_id", as: "shifts" });
+cashierShiftModel.belongsTo(branchModel, { foreignKey: "branch_id", as: "branch" });
+
+userModel.hasMany(cashierShiftModel, { foreignKey: "user_id", as: "shifts" });
+cashierShiftModel.belongsTo(userModel, { foreignKey: "user_id", as: "cashier" });
+
+cashierShiftModel.hasMany(orderModel, { foreignKey: "shift_id", as: "orders" });
+orderModel.belongsTo(cashierShiftModel, { foreignKey: "shift_id", as: "shift" });
+
+cashierShiftModel.hasMany(cashMovementModel, { foreignKey: "shift_id", as: "movements" });
+cashMovementModel.belongsTo(cashierShiftModel, { foreignKey: "shift_id", as: "shift" });
+
+orderModel.hasMany(orderPaymentModel, { foreignKey: "order_id", as: "payments" });
+orderPaymentModel.belongsTo(orderModel, { foreignKey: "order_id", as: "order" });
+
+cashierShiftModel.hasMany(orderPaymentModel, { foreignKey: "shift_id", as: "payments" });
+orderPaymentModel.belongsTo(cashierShiftModel, { foreignKey: "shift_id", as: "shift" });
+
+orderModel.hasMany(refundModel, { foreignKey: "order_id", as: "refunds" });
+refundModel.belongsTo(orderModel, { foreignKey: "order_id", as: "order" });
+
+cashierShiftModel.hasMany(refundModel, { foreignKey: "shift_id", as: "refunds" });
+refundModel.belongsTo(cashierShiftModel, { foreignKey: "shift_id", as: "shift" });
 }
 

@@ -39,6 +39,10 @@ app.use("/channels", allRouter.channelRouter);
 app.use("/webhooks", allRouter.metaWebhookRouter);
 app.use("/customers", allRouter.customerRouter);
 app.use("/sales", allRouter.salesRouter);
+app.use("/kitchen-stations", allRouter.kitchenStationRouter);
+app.use("/shifts", allRouter.shiftRouter);
+app.use("/analytics", allRouter.analyticsRouter);
+app.use("/complaint", allRouter.complaintRouter);
 app.get(
   "/menu",
   apiAuth,

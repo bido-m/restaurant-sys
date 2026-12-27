@@ -5,6 +5,11 @@ import {
   getOneOrder,
   updateStatus,
   updatePaymentStatus,
+  previewOrder,
+  updateOrderItemStatus,
+  addOrderPayments,
+  cancelOrderByStaff,
+  refundOrder,
 } from "./order.controller.js";
 import { authentication } from "../../middleware/authentication.middle.js";
 import { authorization } from "../../middleware/authorization.middle.js";
@@ -15,6 +20,8 @@ import {
   createOrderSchema,
   getOrdersQuerySchema,
   updateOrderStatusSchema,
+  previewOrderSchema,
+  refundOrder,
 } from "./order.validation.js";
 
 const router = Router();
@@ -58,5 +65,20 @@ router.patch(
   ...managerAccess,
   updatePaymentStatus,
 );
+
+router.post(
+  "/preview",
+  apiAuth,
+  validationMiddle(previewOrderSchema),
+  previewOrder,
+);
+
+router.patch("/:id/items/:itemId/status", ...managerAccess, updateOrderItemStatus);
+
+router.post("/:id/payments", ...managerAccess, addOrderPayments);
+
+router.post("/:id/cancel", ...managerAccess, cancelOrderByStaff);
+
+router.post("/:id/refund", ...managerAccess, refundOrder);
 
 export default router;

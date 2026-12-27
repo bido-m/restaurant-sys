@@ -49,6 +49,19 @@ export const orderDetailsModel = sequelize.define(
       type: DataTypes.BOOLEAN,
       defaultValue: false,
     },
+    kitchen_station_id: {
+      type: DataTypes.UUID,
+      allowNull: true,
+    },
+    item_status: {
+      type: DataTypes.ENUM("pending", "preparing", "ready"),
+      defaultValue: "pending",
+      allowNull: false,
+    },
+    notes: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
   },
   {
     timestamps: true,

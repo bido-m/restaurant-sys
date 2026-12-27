@@ -27,6 +27,7 @@ const orderItemSchema = Joi.object({
   size_name: Joi.string().allow("", null).optional(),
   product_price: Joi.number().min(0).optional(),
   additions: Joi.array().items(additionItemSchema).default([]),
+  notes: Joi.string().trim().max(500).allow("", null).optional(),
 });
 
 export const ORDER_SOURCES = [
@@ -98,6 +99,7 @@ export const getOrdersQuerySchema = {
     page: Joi.number().integer().min(1).optional(),
     limit: Joi.number().integer().min(1).max(100).optional(),
   }),
+  kitchen_station_id: Joi.string().trim().uuid().optional(),
 };
 
 export const updateOrderAiSchema = Joi.object({
@@ -124,3 +126,21 @@ export const updateOrderAiSchema = Joi.object({
   .messages({
     "object.missing": "يرجى تحديد حقل واحد على الأقل لتعديله في الطلب",
   });
+
+
+export const previewOrderSchema = {
+  body: Joi.object({
+    branch_id: uuidField("Branch ID", { required: true }),
+    order_type: Joi.string().valid("delivery", "pickup").required(),
+    delivery_zone_id: Joi.string()
+      .trim()
+      .uuid()
+      .allow(null)
+      .when("order_type", {
+        is: "delivery",
+        then: Joi.string().trim().uuid().required(),
+      }),
+    address_details: Joi.string().trim().max(1000).allow("", null).optional(),
+    items: Joi.array().items(orderItemSchema).min(1).required(),
+  }),
+};

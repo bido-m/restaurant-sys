@@ -3,7 +3,12 @@ import {
   getAllOrdersService,
   getOneOrderService,
   updateOrderStatusService,
-  updatePaymentStatusService
+  updatePaymentStatusService,
+  previewOrderService,
+  updateOrderItemStatusService,
+  addOrderPaymentsService,
+  cancelOrderByStaffService,
+  refundOrderService,
 } from "./order.service.js";
 import { successCreate, successFetch, successUpdate } from "../../services/success.response.js";
 
@@ -58,5 +63,74 @@ export const updatePaymentStatus = async (req, res, next) => {
     successUpdate({ res, data });
   } catch (error) {
     return next(error);
+  }
+};
+
+export const previewOrder = async (req, res, next) => {
+  try {
+    const data = await previewOrderService({
+      ...req.body,
+      address_details:
+        req.body.address_details ||
+        (req.body.order_type === "delivery" ? "Pending customer address" : null),
+    });
+    successFetch({ res, data });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const updateOrderItemStatus = async (req, res, next) => {
+  try {
+    const { id, itemId } = req.params;
+    const { item_status } = req.body;
+    const data = await updateOrderItemStatusService({ id, itemId, item_status, user: req.user });
+    successUpdate({ res, data });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const addOrderPayments = async (req, res, next) => {
+  try {
+    const data = await addOrderPaymentsService({
+      id: req.params.id,
+      payments: req.body.payments,
+      user: req.user,
+    });
+    successCreate({ res, data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const cancelOrderByStaff = async (req, res, next) => {
+  try {
+    const data = await cancelOrderByStaffService({
+      id: req.params.id,
+      reason: req.body.reason,
+      user: req.user,
+    });
+    successUpdate({ res, data });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const refundOrder = async (req, res, next) => {
+  try {
+    const { refund_type, amount, method, reason, items } = req.body;
+    const data = await refundOrderService({
+      id: req.params.id,
+      refund_type,
+      amount,
+      method,
+      reason,
+      items,
+      user: req.user,
+    });
+    successCreate({ res, data });
+  } catch (err) {
+    next(err);
   }
 };

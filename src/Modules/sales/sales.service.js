@@ -1,27 +1,66 @@
+import { Op } from "sequelize";
 import { orderModel } from "../../DB/Models/order.model.js";
 import { customerModel } from "../../DB/Models/customer.model.js";
 import { orderDetailsModel } from "../../DB/Models/orderDetails.model.js";
+import { orderDetailAdditionModel } from "../../DB/Models/orderDetailAddition.model.js";
+import { deliveryZoneModel } from "../../DB/Models/deliveryZone.model.js";
+import { parsePagination } from "../../utils/branchAccess.js";
 
-export const getSales = async (branchId) => {
-  const sales = await orderModel.findAll({
-    where: {
-      order_status: "completed",
-      payment_status: "paid",
-      ...(branchId && { branch_id: branchId }),
-    },
+export const getSales = async ({ user, query = {} }) => {
+  const { branch_id, from, to, search, order_type, source } = query;
+  const { limit, offset } = parsePagination(query);
+
+  const where = {
+    order_status: "completed",
+    payment_status: "paid",
+  };
+
+  if (user.role === "branch_manager") where.branch_id = user.branch_id;
+  else if (branch_id) where.branch_id = branch_id;
+
+  if (order_type) where.order_type = order_type;
+  if (source) where.source = source;
+
+  if (from && to) {
+    where.createdAt = { [Op.between]: [new Date(from), new Date(`${to}T23:59:59.999Z`)] };
+  } else if (from) {
+    where.createdAt = { [Op.gte]: new Date(from) };
+  } else if (to) {
+    where.createdAt = { [Op.lte]: new Date(`${to}T23:59:59.999Z`) };
+  }
+
+  if (search) {
+    where[Op.or] = [
+      { full_name: { [Op.iLike]: `%${search}%` } },
+      { phone: { [Op.iLike]: `%${search}%` } },
+      { tracking_code: { [Op.iLike]: `%${search}%` } },
+    ];
+  }
+
+  const { count, rows } = await orderModel.findAndCountAll({
+    where,
+    distinct: true,
     include: [
-      {
-        model: customerModel,
-        as: "customer",
-        attributes: ["id", "full_name", "phone"],
-      },
+      { model: customerModel, as: "customer", attributes: ["id", "full_name", "phone"] },
+      { model: deliveryZoneModel, as: "deliveryZone", attributes: ["id", "name", "price"] },
       {
         model: orderDetailsModel,
-        as: "orderDetails",
+        as: "items",
+        include: [{ model: orderDetailAdditionModel, as: "additions" }],
       },
     ],
     order: [["createdAt", "DESC"]],
+    ...(limit !== undefined && { limit, offset }),
   });
 
-  return sales;
+
+  const total_sales = rows.reduce((sum, o) => sum + Number(o.total_amount), 0);
+  const total_delivery_fee = rows.reduce((sum, o) => sum + Number(o.delivery_fee), 0);
+  const total_discounts = rows.reduce((sum, o) => sum + Number(o.discount_amount), 0);
+
+  return {
+    count,
+    rows,
+    summary: { total_orders: count, total_sales, total_delivery_fee, total_discounts },
+  };
 };
