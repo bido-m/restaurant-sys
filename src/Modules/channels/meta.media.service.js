@@ -147,7 +147,7 @@ export const downloadMetaMedia = async (mediaRef, accessToken) => {
   }
 };
 
-const uploadBufferToCloudinarySafe = (buffer, mimetype) => {
+export const uploadBufferToCloudinarySafe = (buffer, mimetype) => {
   if (!buffer || !config.CLOUDINARY_CLOUD_NAME) {
     return Promise.resolve(null);
   }

@@ -1,4 +1,4 @@
-﻿import { config } from "../../utils/config.js";
+﻿import config from "../../utils/config.js";
 
 const cleanMimeType = (mime = "") =>
   String(mime).split(";")[0].trim().toLowerCase();

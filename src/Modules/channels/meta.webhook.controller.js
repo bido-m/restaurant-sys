@@ -1,11 +1,21 @@
 ﻿import crypto from "crypto";
-import { config } from "../../utils/config.js";
+import config from "../../utils/config.js";
 import { channelConnectionModel } from "../../DB/Models/channelConnection.model.js";
 import { conversationModel } from "../../DB/Models/conversation.model.js";
 import { messageModel } from "../../DB/Models/message.model.js";
-import { getChannelToken } from "./channel.service.js";
-import { dispatchChannelReply } from "./channel.dispatcher.js";
-import { handleIncomingChannelMessage } from "../ai/ai.session.service.js";
+import {
+  findActiveChannelConnection,
+  findConnectionByVerifyToken,
+} from "./channel.service.js";
+import {
+  dispatchOutboundMessage,
+  sendTypingIndicator,
+} from "./channel.dispatcher.js";
+import {
+  findExistingExternalMessage,
+  handleAiTurn,
+  updateMessageDeliveryStatus,
+} from "../ai/ai.session.service.js";
 import { emitInboxEvent } from "../../utils/realtime.js";
 import { sniffMediaMimeType, normalizeMetaWebhookPayload } from "./meta.parser.service.js";
 import { downloadMetaMedia, uploadBufferToCloudinarySafe } from "./meta.media.service.js";
