@@ -13,5 +13,11 @@ export const orderPaymentModel = sequelize.define(
     reference_number: { type: DataTypes.STRING(100), allowNull: true },
     status: { type: DataTypes.ENUM("paid", "refunded"), defaultValue: "paid", allowNull: false },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    indexes: [
+      { fields: ["shift_id"] },
+      { fields: ["order_id"] },
+    ],
+  },
 );

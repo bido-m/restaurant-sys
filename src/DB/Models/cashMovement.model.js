@@ -13,5 +13,10 @@ export const cashMovementModel = sequelize.define(
     reason: { type: DataTypes.STRING(255), allowNull: false },
     notes: { type: DataTypes.TEXT, allowNull: true },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    indexes: [
+      { fields: ["shift_id"] },
+    ],
+  },
 );

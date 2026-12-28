@@ -14,5 +14,11 @@ export const refundModel = sequelize.define(
     reason: { type: DataTypes.STRING(255), allowNull: false },
     items: { type: DataTypes.JSONB, allowNull: true }, // [{ order_detail_id, quantity, amount }]
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    indexes: [
+      { fields: ["shift_id"] },
+      { fields: ["order_id"] },
+    ],
+  },
 );

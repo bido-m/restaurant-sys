@@ -20,5 +20,9 @@ export const customerModel = sequelize.define("customer", {
         defaultValue: false
     }
 }, {
-    timestamps: true
+    timestamps: true,
+    indexes: [
+        { fields: ["phone"] },
+        { fields: ["is_vip"] },
+    ],
 });

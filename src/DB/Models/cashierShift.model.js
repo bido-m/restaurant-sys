@@ -25,5 +25,11 @@ export const cashierShiftModel = sequelize.define(
     total_deposits: { type: DataTypes.DECIMAL(10, 2), allowNull: true },
     close_note: { type: DataTypes.TEXT, allowNull: true },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    indexes: [
+      { fields: ["user_id", "status"] },
+      { fields: ["branch_id", "opened_at"] },
+    ],
+  },
 );

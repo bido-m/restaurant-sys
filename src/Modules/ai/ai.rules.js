@@ -25,7 +25,7 @@ export const BASE_GUARDRAILS = [
 ];
 
 export const DEFAULT_BUSINESS_CONFIG = {
-  business_name: "lil-kitchen",
+  business_name: "Omraa-Elsham",
   business_type: "restaurant",
   timezone: "Africa/Cairo",
   tone: "ودود ومحترف ومباشر، يرد بنفس لغة العميل (عامية مصرية لطيفة لو كتب بالعربي، أو إنجليزي لو كتب بالإنجليزي).",

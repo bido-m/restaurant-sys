@@ -1,3 +1,6 @@
+﻿import { v2 as cloudinary } from "cloudinary";
+import { aiConfigModel } from "../../DB/Models/aiConfig.model.js";
+import { AppError } from "../../utils/AppError.js";
 import {
   getAiConfigService,
   getConversationMessagesService,
@@ -14,7 +17,6 @@ import {
   successFetch,
   successUpdate,
 } from "../../services/success.response.js";
-import { AppError } from "../../utils/AppError.js";
 
 const parseBusinessConfig = (rawConfig) => {
   if (!rawConfig) return null;
@@ -90,6 +92,40 @@ export const getConfig = async (req, res, next) => {
     successFetch({ res, data });
   } catch (error) {
     next(error);
+  }
+};
+
+export const uploadMenuMedia = async (req, res, next) => {
+  try {
+    const files = req.files || [];
+    if (files.length === 0) {
+      throw new AppError(400, "Menu media files are required");
+    }
+
+    const uploaded = await Promise.all(
+      files.map(async (file) => {
+        const result = await cloudinary.uploader.upload(file.path, {
+          folder: "menu_media",
+          resource_type: "auto",
+        });
+        return {
+          url: result.secure_url,
+          type: file.mimetype?.startsWith("image/") ? "image" : "document",
+          mime_type: file.mimetype,
+          caption: file.originalname,
+        };
+      }),
+    );
+
+    const [config] = await aiConfigModel.findOrCreate({
+      where: { is_active: true },
+      defaults: { menu_media: uploaded },
+    });
+
+    await config.update({ menu_media: uploaded });
+    successUpdate({ res, data: config });
+  } catch (err) {
+    next(err);
   }
 };
 

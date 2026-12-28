@@ -112,25 +112,29 @@ const getDiscountById = async (id, user) => {
   return discount;
 };
 
+import { withCache } from "../../utils/ttlCache.js";
+
 const getActiveDiscounts = async (query = {}) => {
-  const { limit, offset } = parsePagination(query);
-  return await discountModel.findAll({
-    where: buildActiveDiscountWhere(),
-    include: [
-      {
-        model: categoryModel,
-        as: "category",
-        attributes: ["id", "name", "branch_id"],
-      },
-      {
-        model: productModel,
-        as: "product",
-        attributes: ["id", "product_name"],
-        required: false,
-      },
-    ],
-    order: [["id", "ASC"]],
-    ...(limit !== undefined && { limit, offset }),
+  return withCache(`discounts:active:${query.page || ""}:${query.limit || ""}`, 60_000, async () => {
+    const { limit, offset } = parsePagination(query);
+    return await discountModel.findAll({
+      where: buildActiveDiscountWhere(),
+      include: [
+        {
+          model: categoryModel,
+          as: "category",
+          attributes: ["id", "name", "branch_id"],
+        },
+        {
+          model: productModel,
+          as: "product",
+          attributes: ["id", "product_name"],
+          required: false,
+        },
+      ],
+      order: [["id", "ASC"]],
+      ...(limit !== undefined && { limit, offset }),
+    });
   });
 };
 

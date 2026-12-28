@@ -106,5 +106,13 @@ export const orderModel = sequelize.define(
   },
   {
     timestamps: true,
+    indexes: [
+      { fields: ["tracking_code"] },
+      { fields: ["phone"] },
+      { fields: ["customer_id"] },
+      { fields: ["branch_id", "createdAt"] },
+      { fields: ["order_status", "createdAt"] },
+      { fields: ["shift_id"] },
+    ],
   },
 );

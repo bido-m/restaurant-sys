@@ -65,5 +65,10 @@ export const orderDetailsModel = sequelize.define(
   },
   {
     timestamps: true,
+    indexes: [
+      { fields: ["order_id"] },
+      { fields: ["kitchen_station_id"] },
+      { fields: ["product_id"] },
+    ],
   },
 );

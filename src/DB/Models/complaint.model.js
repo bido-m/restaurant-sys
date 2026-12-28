@@ -61,5 +61,10 @@ export const complaintModel = sequelize.define(
   },
   {
     timestamps: true,
+    indexes: [
+      { fields: ["ticket_code"] },
+      { fields: ["phone"] },
+      { fields: ["branch_id", "status", "createdAt"] },
+    ],
   },
 );

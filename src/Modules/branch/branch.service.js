@@ -5,6 +5,7 @@ import { categoryModel } from "../../DB/Models/category.model.js";
 import { deliveryZoneModel } from "../../DB/Models/deliveryZone.model.js";
 import { orderModel } from "../../DB/Models/order.model.js";
 import { AppError } from "../../utils/AppError.js";
+import { delCacheByPrefix, withCache } from "../../utils/ttlCache.js";
 
 export const addService = async (branchData) => {
   const { name, phone, address, map_url } = branchData;
@@ -17,11 +18,13 @@ export const addService = async (branchData) => {
 };
 
 export const getOneService = async (id) => {
-  const data = await branchModel.findByPk(id);
-  if (!data) {
-    throw new AppError(404, "Branch Not Found");
-  }
-  return data;
+  return withCache(`branch:${id}`, 60_000, async () => {
+    const data = await branchModel.findByPk(id);
+    if (!data) {
+      throw new AppError(404, "Branch Not Found");
+    }
+    return data;
+  });
 };
 
 export const updateService = async ({ id, branchData }) => {

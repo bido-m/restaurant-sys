@@ -1,4 +1,4 @@
-import express from "express";
+﻿import express from "express";
 import { DBconn } from "./src/DB/connection.js";
 import "dotenv/config";
 import { setupRelation } from "./src/DB/run.js";
@@ -31,8 +31,6 @@ app.use("/category", allRouter.categoryRouter);
 app.use("/discount", allRouter.discountRouter);
 app.use("/product", allRouter.productRouter);
 app.use("/size", allRouter.sizeRouter);
-app.use("/product-size", allRouter.productSizeRouter);
-app.use("/product-addition", allRouter.productAdditionRouter);
 app.use("/order", allRouter.orderRouter);
 app.use("/ai", allRouter.aiRouter);
 app.use("/channels", allRouter.channelRouter);
@@ -42,7 +40,7 @@ app.use("/sales", allRouter.salesRouter);
 app.use("/kitchen-stations", allRouter.kitchenStationRouter);
 app.use("/shifts", allRouter.shiftRouter);
 app.use("/analytics", allRouter.analyticsRouter);
-app.use("/complaintس", allRouter.complaintRouter);
+app.use("/complaint", allRouter.complaintRouter);
 app.get(
   "/menu",
   apiAuth,

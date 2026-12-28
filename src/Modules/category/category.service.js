@@ -4,6 +4,7 @@ import { productModel } from "../../DB/Models/product.model.js";
 import { sizeModel } from "../../DB/Models/size.model.js";
 import { discountModel } from "../../DB/Models/discount.model.js";
 import { AppError } from "../../utils/AppError.js";
+import { delCacheByPrefix, withCache } from "../../utils/ttlCache.js";
 import { assertBranchAccess, parsePagination } from "../../utils/branchAccess.js";
 import { Op } from "sequelize";
 
@@ -90,29 +91,31 @@ const getCategoryWithProducts = async (id) => {
 };
 
 const getFullMenu = async (branchId) => {
-  const whereClause = branchId ? { branch_id: branchId } : {};
-  return await categoryModel.findAll({
-    where: whereClause,
-    include: [
-      {
-        model: productModel,
-        as: "products",
-        where: { is_available: true },
-        required: false,
-        include: [
-          {
-            model: sizeModel,
-            as: "sizes",
-            attributes: ["id", "size_name"],
-            through: { attributes: ["id", "price"] },
-          },
-        ],
-      },
-    ],
-    order: [
-      ["id", "ASC"],
-      [{ model: productModel, as: "products" }, "id", "ASC"],
-    ],
+  return withCache(`menu:${branchId || "all"}`, 60_000, async () => {
+    const whereClause = branchId ? { branch_id: branchId } : {};
+    return await categoryModel.findAll({
+      where: whereClause,
+      include: [
+        {
+          model: productModel,
+          as: "products",
+          where: { is_available: true },
+          required: false,
+          include: [
+            {
+              model: sizeModel,
+              as: "sizes",
+              attributes: ["id", "size_name"],
+              through: { attributes: ["id", "price"] },
+            },
+          ],
+        },
+      ],
+      order: [
+        ["id", "ASC"],
+        [{ model: productModel, as: "products" }, "id", "ASC"],
+      ],
+    });
   });
 };
 

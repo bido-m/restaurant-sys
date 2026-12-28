@@ -7,8 +7,6 @@ import categoryRouter from "./Modules/category/category.routes.js";
 import discountRouter from "./Modules/discount/discount.routes.js";
 import productRouter from "./Modules/product/product.routes.js";
 import sizeRouter from "./Modules/size/size.routes.js";
-import productSizeRouter from "./Modules/productSize/productSize.routes.js";
-import productAdditionRouter from "./Modules/productAddition/productAddition.routes.js";
 import orderRouter from "./Modules/order/order.routes.js";
 import aiRouter from "./Modules/ai/ai.routes.js";
 import channelRouter from "./Modules/channels/channel.routes.js";
@@ -29,8 +27,6 @@ export {
   discountRouter,
   productRouter,
   sizeRouter,
-  productSizeRouter,
-  productAdditionRouter,
   orderRouter,
   aiRouter,
   channelRouter,

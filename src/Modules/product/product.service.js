@@ -42,24 +42,28 @@ const createProduct = async (data = {}, user) => {
   });
 };
 
+import { withCache } from "../../utils/ttlCache.js";
+
 const getAllProducts = async (query = {}) => {
-  const { limit, offset } = parsePagination(query);
-  return await productModel.findAll({
-    include: [
-      {
-        model: categoryModel,
-        as: "category",
-        attributes: ["id", "name", "branch_id"],
-      },
-      {
-        model: sizeModel,
-        as: "sizes",
-        attributes: ["id", "size_name"],
-        through: { attributes: ["id", "price"] },
-      },
-    ],
-    order: [["id", "ASC"]],
-    ...(limit !== undefined && { limit, offset }),
+  return withCache(`products:${query.page || ""}:${query.limit || ""}`, 60_000, async () => {
+    const { limit, offset } = parsePagination(query);
+    return await productModel.findAll({
+      include: [
+        {
+          model: categoryModel,
+          as: "category",
+          attributes: ["id", "name", "branch_id"],
+        },
+        {
+          model: sizeModel,
+          as: "sizes",
+          attributes: ["id", "size_name"],
+          through: { attributes: ["id", "price"] },
+        },
+      ],
+      order: [["id", "ASC"]],
+      ...(limit !== undefined && { limit, offset }),
+    });
   });
 };
 

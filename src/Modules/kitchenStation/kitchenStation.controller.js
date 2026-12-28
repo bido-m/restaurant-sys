@@ -1,15 +1,14 @@
-import { kitchenStationModel } from "../../DB/Models/kitchenStation.model.js";
-import { AppError } from "../../utils/AppError.js";
-import { assertBranchAccess } from "../../utils/branchAccess.js";
+import {
+  createStationService,
+  getStationsService,
+  updateStationService,
+  toggleStationService,
+} from "./kitchenStation.service.js";
 import { successCreate, successFetch, successUpdate } from "../../services/success.response.js";
 
 export const createStation = async (req, res, next) => {
   try {
-    const { branch_id, name, code, sort_order } = req.body;
-    if (!branch_id || !name) throw new AppError(400, "الفرع والاسم مطلوبين");
-    assertBranchAccess(req.user, branch_id);
-
-    const data = await kitchenStationModel.create({ branch_id, name, code, sort_order });
+    const data = await createStationService(req.user, req.body);
     successCreate({ res, data });
   } catch (err) {
     next(err);
@@ -18,14 +17,7 @@ export const createStation = async (req, res, next) => {
 
 export const getStations = async (req, res, next) => {
   try {
-    const where = {};
-    if (req.user.role !== "owner") where.branch_id = req.user.branch_id;
-    else if (req.query.branch_id) where.branch_id = req.query.branch_id;
-
-    const data = await kitchenStationModel.findAll({
-      where,
-      order: [["sort_order", "ASC"]],
-    });
+    const data = await getStationsService(req.user, req.query);
     successFetch({ res, data });
   } catch (err) {
     next(err);
@@ -34,13 +26,8 @@ export const getStations = async (req, res, next) => {
 
 export const updateStation = async (req, res, next) => {
   try {
-    const station = await kitchenStationModel.findByPk(req.params.id);
-    if (!station) throw new AppError(404, "القسم غير موجود");
-    assertBranchAccess(req.user, station.branch_id);
-
-    const { name, code, sort_order } = req.body;
-    await station.update({ name, code, sort_order });
-    successUpdate({ res, data: station });
+    const data = await updateStationService(req.user, req.params.id, req.body);
+    successUpdate({ res, data });
   } catch (err) {
     next(err);
   }
@@ -48,13 +35,8 @@ export const updateStation = async (req, res, next) => {
 
 export const toggleStation = async (req, res, next) => {
   try {
-    const station = await kitchenStationModel.findByPk(req.params.id);
-    if (!station) throw new AppError(404, "القسم غير موجود");
-    assertBranchAccess(req.user, station.branch_id);
-
-    station.is_active = !station.is_active;
-    await station.save();
-    successUpdate({ res, data: station });
+    const data = await toggleStationService(req.user, req.params.id);
+    successUpdate({ res, data });
   } catch (err) {
     next(err);
   }

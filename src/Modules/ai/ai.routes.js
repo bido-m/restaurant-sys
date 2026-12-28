@@ -10,6 +10,7 @@ import {
   toggleConversationAi,
   toggleGlobalTrigger,
   upsertConfig,
+  uploadMenuMedia,
 } from "./ai.controller.js";
 import {
   chatSchema,
@@ -24,6 +25,7 @@ import apiAuth from "../../middleware/apiAuth.middelware.js";
 import { authentication } from "../../middleware/authentication.middle.js";
 import { authorization } from "../../middleware/authorization.middle.js";
 import { validationMiddle } from "../../middleware/validation.middle.js";
+import { uploadMedia } from "../../services/uploadMedia.js";
 import { uploadAiMedia } from "../../services/uploadMedia.js";
 
 const router = Router();
@@ -59,6 +61,12 @@ router.put(
   ...adminOnly,
   validationMiddle(upsertConfigSchema),
   upsertConfig,
+);
+router.post(
+  "/config/menu-media",
+  ...adminOnly,
+  uploadMedia().array("menu_media", 10),
+  uploadMenuMedia,
 );
 router.patch(
   "/toggle",

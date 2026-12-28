@@ -16,11 +16,15 @@ const createAddition = async (data = {}) => {
   return await additionModel.create({ name, is_available });
 };
 
+import { withCache } from "../../utils/ttlCache.js";
+
 const getAllAdditions = async (query = {}) => {
-  const { limit, offset } = parsePagination(query);
-  return await additionModel.findAll({
-    order: [["id", "ASC"]],
-    ...(limit !== undefined && { limit, offset }),
+  return withCache(`additions:${query.page || ""}:${query.limit || ""}`, 60_000, async () => {
+    const { limit, offset } = parsePagination(query);
+    return await additionModel.findAll({
+      order: [["id", "ASC"]],
+      ...(limit !== undefined && { limit, offset }),
+    });
   });
 };
 

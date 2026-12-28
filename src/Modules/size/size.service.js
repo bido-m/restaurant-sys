@@ -16,11 +16,15 @@ const creatSize = async (data = {}) => {
   return await sizeModel.create({ size_name, is_available });
 };
 
+import { withCache } from "../../utils/ttlCache.js";
+
 const getAllSizes = async (query = {}) => {
-  const { limit, offset } = parsePagination(query);
-  return await sizeModel.findAll({
-    order: [["id", "ASC"]],
-    ...(limit !== undefined && { limit, offset }),
+  return withCache(`sizes:${query.page || ""}:${query.limit || ""}`, 60_000, async () => {
+    const { limit, offset } = parsePagination(query);
+    return await sizeModel.findAll({
+      order: [["id", "ASC"]],
+      ...(limit !== undefined && { limit, offset }),
+    });
   });
 };
 
