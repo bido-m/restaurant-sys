@@ -14,7 +14,7 @@ import { authorization } from "../../middleware/authorization.middle.js";
 import { validationMiddle } from "../../middleware/validation.middle.js";
 
 const router = Router();
-const adminOnly = [apiAuth, authentication, authorization(["admin"])];
+const adminOnly = [apiAuth, authentication, authorization(["owner"])];
 
 router.get("/", ...adminOnly, listChannelConnections);
 router.put(

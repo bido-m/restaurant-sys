@@ -183,7 +183,7 @@ const orderItemsParameterSchema = {
 const restaurantTools = [
   // ======================== 1. DISCOVERY & MENU ========================
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "get_branches",
@@ -202,7 +202,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "get_delivery_zones",
@@ -238,7 +238,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "get_menu_media",
@@ -272,7 +272,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "get_categories",
@@ -307,7 +307,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "search_menu",
@@ -392,7 +392,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "get_product_details",
@@ -443,7 +443,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "get_active_discounts",
@@ -467,7 +467,7 @@ const restaurantTools = [
 
   // ======================== 2. ORDERS (PREVIEW, CREATE, TRACK, CANCEL) ========================
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "preview_order",
@@ -508,7 +508,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "create_order",
@@ -590,7 +590,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "track_order",
@@ -611,7 +611,7 @@ const restaurantTools = [
       },
     },
     execute: async ({ tracking_code, phone } = {}, context = {}) => {
-      const isAdmin = context.mode === "admin" && Boolean(context.user);
+      const isAdmin = context.mode === "owner" && Boolean(context.user);
       const order = await trackOrderService({
         tracking_code,
         phone: normalizeEgyptianPhone(phone),
@@ -622,7 +622,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "update_order",
@@ -646,7 +646,7 @@ const restaurantTools = [
       },
     },
     execute: async (args = {}, context = {}) => {
-      const isAdmin = context.mode === "admin" && Boolean(context.user);
+      const isAdmin = context.mode === "owner" && Boolean(context.user);
       const normalizedArgs = {
         ...args,
         ...(args.phone !== undefined && { phone: normalizeEgyptianPhone(args.phone) }),
@@ -672,7 +672,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "cancel_order",
@@ -702,7 +702,7 @@ const restaurantTools = [
 
   // ======================== 3. COMPLAINTS & ESCALATION ========================
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "create_complaint",
@@ -754,7 +754,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["customer", "admin"],
+    modes: ["customer", "owner"],
     declaration: {
       type: "function",
       name: "track_complaint",
@@ -772,7 +772,7 @@ const restaurantTools = [
       },
     },
     execute: async ({ ticket_code, phone } = {}, context = {}) => {
-      const isAdmin = context.mode === "admin" && Boolean(context.user);
+      const isAdmin = context.mode === "owner" && Boolean(context.user);
       const complaint = await trackComplaintService({
         ticket_code,
         phone: normalizeEgyptianPhone(phone),
@@ -876,7 +876,7 @@ const restaurantTools = [
 
   // ======================== 4. ADMIN / MODERATOR TOOLS ONLY ========================
   {
-    modes: ["admin"],
+    modes: ["owner"],
     declaration: {
       type: "function",
       name: "admin_get_orders",
@@ -919,7 +919,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["admin"],
+    modes: ["owner"],
     declaration: {
       type: "function",
       name: "admin_update_order_status",
@@ -963,7 +963,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["admin"],
+    modes: ["owner"],
     declaration: {
       type: "function",
       name: "admin_get_complaints",
@@ -998,7 +998,7 @@ const restaurantTools = [
   },
 
   {
-    modes: ["admin"],
+    modes: ["owner"],
     declaration: {
       type: "function",
       name: "admin_update_complaint",

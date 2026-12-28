@@ -6,7 +6,7 @@ import { AppError } from "./AppError.js";
  * @param {string} targetBranchId - UUID of the branch owning the target resource.
  */
 export const assertBranchAccess = (user, targetBranchId) => {
-  if (!user || user.role === "admin") return;
+  if (!user || user.role === "owner") return;
 
   if (user.role === "branch_manager") {
     if (!user.branch_id || user.branch_id !== targetBranchId) {

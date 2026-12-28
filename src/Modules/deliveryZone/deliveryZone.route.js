@@ -11,13 +11,13 @@ const router = Router();
 const validateZoneId = validationMiddle(uuidParamSchema("id", "Delivery Zone ID"));
 
 router.route("/")
-.post(apiAuth,authentication,authorization(["admin","branch_manager"]),validationMiddle(deliveryZoneSchema),deliveryZone.add)
-.get(apiAuth,authentication,authorization(["admin","branch_manager"]),deliveryZone.getAll);
+.post(apiAuth,authentication,authorization(["owner","branch_manager"]),validationMiddle(deliveryZoneSchema),deliveryZone.add)
+.get(apiAuth,authentication,authorization(["owner","branch_manager","cashier"]),deliveryZone.getAll);
 
 router.route("/:id")
-.get(apiAuth,authentication,authorization(["admin","branch_manager"]),validateZoneId,deliveryZone.getOne)
-.put(apiAuth,authentication,authorization(["admin","branch_manager"]),validateZoneId,validationMiddle(updateDeliverySchema),deliveryZone.update)
-.patch(apiAuth,authentication,authorization(["admin","branch_manager"]),validateZoneId,deliveryZone.switchAvailable)
-.delete(apiAuth,authentication,authorization(["admin","branch_manager"]),validateZoneId,deliveryZone.remove);
+.get(apiAuth,authentication,authorization(["owner","branch_manager"]),validateZoneId,deliveryZone.getOne)
+.put(apiAuth,authentication,authorization(["owner","branch_manager"]),validateZoneId,validationMiddle(updateDeliverySchema),deliveryZone.update)
+.patch(apiAuth,authentication,authorization(["owner","branch_manager"]),validateZoneId,deliveryZone.switchAvailable)
+.delete(apiAuth,authentication,authorization(["owner","branch_manager"]),validateZoneId,deliveryZone.remove);
 
 export default router;

@@ -10,15 +10,11 @@ import { AppError } from "../../utils/AppError.js";
 
 const router = Router();
 
-/**
- * Allows initial admin bootstrap when no admins exist yet;
- * otherwise requires an authenticated admin token to register staff.
- */
 const authorizeRegister = async (req, res, next) => {
   try {
-    const adminCount = await userModel.count({ where: { role: "admin" } });
+    const adminCount = await userModel.count({ where: { role: "owner" } });
     if (adminCount === 0) {
-      if (req.body?.role !== "admin") {
+      if (req.body?.role !== "owner") {
         return next(new AppError(403, "Initial setup must register an admin account first"));
       }
       return next();
@@ -26,7 +22,7 @@ const authorizeRegister = async (req, res, next) => {
 
     return authentication(req, res, (authErr) => {
       if (authErr) return next(authErr);
-      return authorization(["admin"])(req, res, next);
+      return authorization(["owner"])(req, res, next);
     });
   } catch (error) {
     return next(error);

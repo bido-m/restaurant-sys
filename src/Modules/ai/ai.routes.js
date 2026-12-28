@@ -27,11 +27,11 @@ import { validationMiddle } from "../../middleware/validation.middle.js";
 import { uploadAiMedia } from "../../services/uploadMedia.js";
 
 const router = Router();
-const adminOnly = [apiAuth, authentication, authorization(["admin"])];
+const adminOnly = [apiAuth, authentication, authorization(["owner"])];
 const staffAccess = [
   apiAuth,
   authentication,
-  authorization(["admin", "branch_manager"]),
+  authorization(["owner", "branch_manager"]),
 ];
 
 // Customer AI Chat (Public + Basic Auth, supports text + audio/image upload via `media`)

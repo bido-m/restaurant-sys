@@ -174,7 +174,7 @@ export const processAiChat = async ({
     businessConfig: cfg,
     mode,
     channel,
-    user: mode === "admin" ? user : null,
+    user: mode === "owner" ? user : null,
     attachments: [],
     handoff: null,
   };

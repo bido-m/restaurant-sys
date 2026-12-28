@@ -8,7 +8,7 @@ import { assertBranchAccess, parsePagination } from "../../utils/branchAccess.js
 import { Op } from "sequelize";
 
 const createCategory = async (data = {}, user) => {
-  const { branch_id, name } = data;
+  const { branch_id, name, kitchen_station_id } = data;
   assertBranchAccess(user, branch_id);
 
   const existBranch = await branchModel.findByPk(branch_id);
@@ -23,7 +23,11 @@ const createCategory = async (data = {}, user) => {
     throw new AppError(409, "هذا الصنف مدرج مسبقاً في هذا الفرع");
   }
 
-  return await categoryModel.create({ branch_id, name });
+  return await categoryModel.create({
+    branch_id,
+    name,
+    kitchen_station_id: kitchen_station_id || null,
+  });
 };
 
 const getAllCategories = async (query = {}) => {
@@ -113,8 +117,7 @@ const getFullMenu = async (branchId) => {
 };
 
 const updateCategory = async (id, data = {}, user) => {
-  const { branch_id, name } = data;
-
+  const { branch_id, name, kitchen_station_id } = data;
   const category = await categoryModel.findByPk(id);
   if (!category) {
     throw new AppError(404, "الصنف غير موجود أو تم حذفه مسبقاً");
@@ -124,6 +127,7 @@ const updateCategory = async (id, data = {}, user) => {
   category.set({
     ...(branch_id !== undefined && { branch_id }),
     ...(name !== undefined && { name }),
+    ...(kitchen_station_id !== undefined && { kitchen_station_id }),
   });
 
   if (!category.changed()) {

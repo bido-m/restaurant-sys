@@ -229,7 +229,7 @@ export const handleAiTurn = async ({
 
   const dbConfig = await loadRuntimeBusinessConfig(businessSlug);
   const effectiveConfig =
-    mode === "admin" && businessConfigOverride
+    mode === "owner" && businessConfigOverride
       ? { ...dbConfig, ...businessConfigOverride }
       : dbConfig;
 

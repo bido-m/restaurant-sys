@@ -11,6 +11,7 @@ const createCategorySchema = {
       "string.max": "اسم القسم يجب ألا يتجاوز 100 حرف",
     }),
     branch_id: uuidField("معرّف الفرع", { required: true }),
+    kitchen_station_id: uuidField("معرّف محطة المطبخ", { nullable: true }),
   }),
 };
 
@@ -29,6 +30,7 @@ const updateCategorySchema = {
       "string.max": "اسم القسم يجب ألا يتجاوز 100 حرف",
     }),
     branch_id: uuidField("معرّف الفرع"),
+    kitchen_station_id: uuidField("معرّف محطة المطبخ", { nullable: true }),
   })
     .min(1)
     .messages({

@@ -5,7 +5,7 @@ import { authentication } from "../../middleware/authentication.middle.js";
 import { authorization } from "../../middleware/authorization.middle.js";
 
 const router = Router();
-const access = [apiAuth, authentication, authorization(["admin", "branch_manager"])];
+const access = [apiAuth, authentication, authorization(["owner", "branch_manager"])];
 
 router.post("/", ...access, createStation);
 router.get("/", ...access, getStations);

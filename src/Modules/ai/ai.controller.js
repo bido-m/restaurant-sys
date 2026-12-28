@@ -52,7 +52,7 @@ const handleChatRequest = async (req, res, next, mode) => {
     }
 
     const parsedConfig =
-      mode === "admin" ? parseBusinessConfig(business_config) : null;
+      mode === "owner" ? parseBusinessConfig(business_config) : null;
     const media = req.file
       ? { buffer: req.file.buffer, mimetype: req.file.mimetype }
       : null;
@@ -68,7 +68,7 @@ const handleChatRequest = async (req, res, next, mode) => {
       businessConfigOverride: parsedConfig,
       mode,
       channel,
-      user: mode === "admin" ? req.user : null,
+      user: mode === "owner" ? req.user : null,
     });
 
     successFetch({ res, data });
@@ -81,7 +81,7 @@ export const customerChat = (req, res, next) =>
   handleChatRequest(req, res, next, "customer");
 
 export const adminChat = (req, res, next) =>
-  handleChatRequest(req, res, next, "admin");
+  handleChatRequest(req, res, next, "owner");
 
 export const getConfig = async (req, res, next) => {
   try {

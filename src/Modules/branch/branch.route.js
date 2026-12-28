@@ -11,13 +11,13 @@ const router = Router();
 const validateBranchId = validationMiddle(uuidParamSchema("id", "Branch ID"));
 
 router.route("/")
-.post(apiAuth,authentication,authorization(["admin"]),validationMiddle(branchSchema),branch.add)
-.get(apiAuth,authentication,authorization(["admin"]),branch.getAll);
+.post(apiAuth,authentication,authorization(["owner"]),validationMiddle(branchSchema),branch.add)
+.get(apiAuth,authentication,authorization(["owner","branch_manager","cashier","kitchen"]),branch.getAll);
 
 router.route("/:id")
-.get(apiAuth,authentication,authorization(["admin"]),validateBranchId,branch.getOne)
-.put(apiAuth,authentication,authorization(["admin"]),validateBranchId,validationMiddle(branchSchema),branch.update)
-.patch(apiAuth,authentication,authorization(["admin"]),validateBranchId,branch.switchAccept)
-.delete(apiAuth,authentication,authorization(["admin"]),validateBranchId,branch.remove);
+.get(apiAuth,authentication,authorization(["owner","branch_manager","cashier","kitchen"]),validateBranchId,branch.getOne)
+.put(apiAuth,authentication,authorization(["owner"]),validateBranchId,validationMiddle(branchSchema),branch.update)
+.patch(apiAuth,authentication,authorization(["owner"]),validateBranchId,branch.switchAccept)
+.delete(apiAuth,authentication,authorization(["owner"]),validateBranchId,branch.remove);
 
 export default router;

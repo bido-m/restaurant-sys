@@ -98,8 +98,8 @@ export const getOrdersQuerySchema = {
     branch_id: Joi.string().trim().uuid().optional(),
     page: Joi.number().integer().min(1).optional(),
     limit: Joi.number().integer().min(1).max(100).optional(),
+    kitchen_station_id: Joi.string().trim().uuid().optional(),
   }),
-  kitchen_station_id: Joi.string().trim().uuid().optional(),
 };
 
 export const updateOrderAiSchema = Joi.object({

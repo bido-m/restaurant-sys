@@ -88,7 +88,7 @@ export const conversationListQuerySchema = {
       .valid(...CHANNELS)
       .optional(),
     status: Joi.string().valid("open", "escalated", "closed").optional(),
-    mode: Joi.string().valid("customer", "admin").optional(),
+    mode: Joi.string().valid("customer", "owner").optional(),
     is_ai_active: Joi.boolean().optional(),
     updated_after: Joi.date().iso().optional(),
     page: Joi.number().integer().min(1).optional(),

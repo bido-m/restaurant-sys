@@ -9,7 +9,7 @@ import sizeController from "./size.controller.js";
 const managerAccess = [
   apiAuth,
   authentication,
-  authorization(["admin", "branch_manager"]),
+  authorization(["owner", "branch_manager"]),
 ];
 
 const router = Router();

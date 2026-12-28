@@ -27,7 +27,7 @@ export const conversationModel = sequelize.define(
       allowNull: true,
     },
     mode: {
-      type: DataTypes.ENUM("customer", "admin"),
+      type: DataTypes.ENUM("customer", "owner"),
       allowNull: false,
       defaultValue: "customer",
     },

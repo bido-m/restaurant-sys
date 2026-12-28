@@ -8,7 +8,7 @@ export const registerSchema = Joi.object({
     email:Joi.string().email(),
     password:Joi.string().min(8).max(30).required(),
     confirmPassword:Joi.string().valid(Joi.ref("password")).required(),
-    role:Joi.string().valid("admin", "branch_manager").required()
+    role:Joi.string().valid("owner", "branch_manager").required()
 });
 
 export const loginSchema = Joi.object({

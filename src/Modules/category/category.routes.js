@@ -10,7 +10,7 @@ const router = Router();
 const managerAccess = [
   apiAuth,
   authentication,
-  authorization(["admin", "branch_manager"]),
+  authorization(["owner", "branch_manager"]),
 ];
 
 // Create Category (Manager only)

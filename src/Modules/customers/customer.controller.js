@@ -1,8 +1,9 @@
 import { customerModel } from "../../DB/Models/customer.model";
 import { successFetch } from "../../services/success.response";
 import { getOneService } from "./customer.service";
+import { parsePagination } from "../../utils/branchAccess.js";
 
-export const getAll = async (req, res, nest) => {
+export const getAll = async (req, res, next) => {
   try{
     const { limit, offset } = parsePagination(req.query);
     const data = await customerModel.findAndCountAll({
@@ -15,20 +16,16 @@ export const getAll = async (req, res, nest) => {
   }
 };
 
-export const getAllVip = async (req, res, nest) => {
+export const getAllVip = async (req, res, next) => {
   try{
     const { limit, offset } = parsePagination(req.query);
-    const data = await customerModel.findAndCountAll(
-      {
-        order: [["createdAt", "DESC"]],
-        ...(limit !== undefined && { limit, offset }),
+    const data = await customerModel.findAndCountAll({
+      where: {
+        is_vip: true,
       },
-      {
-        where: {
-          is_vip: true,
-        },
-      },
-    );
+      order: [["createdAt", "DESC"]],
+      ...(limit !== undefined && { limit, offset }),
+    });
     successFetch({ res, data });
   }catch(error){
     return next(error);

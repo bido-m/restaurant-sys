@@ -11,7 +11,7 @@ export const buildSystemInstruction = (
     .join("\n");
 
   const role =
-    mode === "admin"
+    mode === "owner"
       ? `أنت المساعد الإداري لإدارة "${cfg.business_name}".`
       : `أنت موظف خدمة العملاء في "${cfg.business_name}".`;
 

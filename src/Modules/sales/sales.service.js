@@ -54,13 +54,20 @@ export const getSales = async ({ user, query = {} }) => {
   });
 
 
-  const total_sales = rows.reduce((sum, o) => sum + Number(o.total_amount), 0);
-  const total_delivery_fee = rows.reduce((sum, o) => sum + Number(o.delivery_fee), 0);
-  const total_discounts = rows.reduce((sum, o) => sum + Number(o.discount_amount), 0);
+  const [total_sales, total_delivery_fee, total_discounts] = await Promise.all([
+    orderModel.sum("total_amount", { where }),
+    orderModel.sum("delivery_fee", { where }),
+    orderModel.sum("discount_amount", { where }),
+  ]);
 
   return {
     count,
     rows,
-    summary: { total_orders: count, total_sales, total_delivery_fee, total_discounts },
+    summary: {
+      total_orders: count,
+      total_sales: Number(total_sales || 0),
+      total_delivery_fee: Number(total_delivery_fee || 0),
+      total_discounts: Number(total_discounts || 0),
+    },
   };
 };

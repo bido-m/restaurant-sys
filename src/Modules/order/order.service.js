@@ -553,7 +553,7 @@ export const updateOrderStatusService = async ({ id, status, user }) => {
   if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
     throw new AppError(403, "You are not authorized to update this order!");
   }
-  if (["delivered", "cancelled"].includes(order.order_status)) {
+  if (["delivered", "completed", "cancelled"].includes(order.order_status)) {
     throw new AppError(
       400,
       `Cannot change status of an already ${order.order_status} order!`,
@@ -570,19 +570,19 @@ export const updateOrderStatusService = async ({ id, status, user }) => {
 };
 
 export const updatePaymentStatusService = async ({ id, status, user }) => {
-  const validStatuses = [
-    "paid",
-    "unpaid",
-  ];
+  const validStatuses = ["unpaid", "partial", "paid", "refunded"];
   if (!validStatuses.includes(status)) {
-    throw new AppError(400, "Invalid payment status!");
+    throw new AppError(400, "حالة الدفع غير صالحة");
   }
   const order = await orderModel.findByPk(id);
-  if (!order) throw new AppError(404, "Order Not Found!");
+  if (!order) throw new AppError(404, "الطلب غير موجود");
+  if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
+    throw new AppError(403, "غير مصرح لك بتعديل هذا الطلب");
+  }
   order.payment_status = status;
   await order.save();
   return order;
-}
+};
 
 /**
  * Updates an existing order in-place (preserving tracking_code) while status is still 'received'.

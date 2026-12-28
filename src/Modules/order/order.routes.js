@@ -21,7 +21,6 @@ import {
   getOrdersQuerySchema,
   updateOrderStatusSchema,
   previewOrderSchema,
-  refundOrder,
 } from "./order.validation.js";
 
 const router = Router();
@@ -29,7 +28,7 @@ const validateOrderId = validationMiddle(uuidParamSchema("id", "Order ID"));
 const managerAccess = [
   apiAuth,
   authentication,
-  authorization(["admin", "branch_manager"]),
+  authorization(["owner", "branch_manager"]),
 ];
 
 // Create Order (Public/Customer or In-branch with apiAuth)
