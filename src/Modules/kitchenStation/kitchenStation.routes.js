@@ -8,7 +8,7 @@ const router = Router();
 const access = [apiAuth, authentication, authorization(["owner", "branch_manager"])];
 
 router.post("/", ...access, createStation);
-router.get("/", ...access, getStations);
+router.get("/", apiAuth, authentication, authorization(["owner", "branch_manager", "cashier", "kitchen"]), getStations);
 router.put("/:id", ...access, updateStation);
 router.patch("/:id/toggle", ...access, toggleStation);
 

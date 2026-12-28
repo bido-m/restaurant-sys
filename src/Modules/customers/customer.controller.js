@@ -1,6 +1,6 @@
-import { customerModel } from "../../DB/Models/customer.model";
-import { successFetch } from "../../services/success.response";
-import { getOneService } from "./customer.service";
+import { customerModel } from "../../DB/Models/customer.model.js";
+import { successFetch } from "../../services/success.response.js";
+import { getOneService } from "./customer.service.js";
 import { parsePagination } from "../../utils/branchAccess.js";
 
 export const getAll = async (req, res, next) => {

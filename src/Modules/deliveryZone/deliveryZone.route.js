@@ -12,10 +12,10 @@ const validateZoneId = validationMiddle(uuidParamSchema("id", "Delivery Zone ID"
 
 router.route("/")
 .post(apiAuth,authentication,authorization(["owner","branch_manager"]),validationMiddle(deliveryZoneSchema),deliveryZone.add)
-.get(apiAuth,authentication,authorization(["owner","branch_manager","cashier"]),deliveryZone.getAll);
+.get(apiAuth,deliveryZone.getAll);
 
 router.route("/:id")
-.get(apiAuth,authentication,authorization(["owner","branch_manager"]),validateZoneId,deliveryZone.getOne)
+.get(apiAuth,validateZoneId,deliveryZone.getOne)
 .put(apiAuth,authentication,authorization(["owner","branch_manager"]),validateZoneId,validationMiddle(updateDeliverySchema),deliveryZone.update)
 .patch(apiAuth,authentication,authorization(["owner","branch_manager"]),validateZoneId,deliveryZone.switchAvailable)
 .delete(apiAuth,authentication,authorization(["owner","branch_manager"]),validateZoneId,deliveryZone.remove);

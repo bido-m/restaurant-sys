@@ -19,7 +19,7 @@ export const createStation = async (req, res, next) => {
 export const getStations = async (req, res, next) => {
   try {
     const where = {};
-    if (req.user.role === "branch_manager") where.branch_id = req.user.branch_id;
+    if (req.user.role !== "owner") where.branch_id = req.user.branch_id;
     else if (req.query.branch_id) where.branch_id = req.query.branch_id;
 
     const data = await kitchenStationModel.findAll({

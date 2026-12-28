@@ -12,10 +12,10 @@ const validateBranchId = validationMiddle(uuidParamSchema("id", "Branch ID"));
 
 router.route("/")
 .post(apiAuth,authentication,authorization(["owner"]),validationMiddle(branchSchema),branch.add)
-.get(apiAuth,authentication,authorization(["owner","branch_manager","cashier","kitchen"]),branch.getAll);
+.get(apiAuth,branch.getAll);
 
 router.route("/:id")
-.get(apiAuth,authentication,authorization(["owner","branch_manager","cashier","kitchen"]),validateBranchId,branch.getOne)
+.get(apiAuth,validateBranchId,branch.getOne)
 .put(apiAuth,authentication,authorization(["owner"]),validateBranchId,validationMiddle(branchSchema),branch.update)
 .patch(apiAuth,authentication,authorization(["owner"]),validateBranchId,branch.switchAccept)
 .delete(apiAuth,authentication,authorization(["owner"]),validateBranchId,branch.remove);

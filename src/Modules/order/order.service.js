@@ -394,7 +394,7 @@ export const getAllOrdersService = async ({ user, query }) => {
   const { limit, offset } = parsePagination(query);
   const where = {};
 
-  if (user.role === "branch_manager") {
+  if (user.role !== "owner") {
     where.branch_id = user.branch_id;
   } else if (branch_id) {
     where.branch_id = branch_id;
@@ -442,7 +442,7 @@ export const getOneOrderService = async ({ id, user }) => {
     ],
   });
   if (!order) throw new AppError(404, "Order Not Found!");
-  if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
+  if (user.role !== "owner" && user.branch_id !== order.branch_id) {
     throw new AppError(403, "You are not authorized to view this order!");
   }
   return order;
@@ -467,7 +467,7 @@ export const trackOrderService = async ({ tracking_code, phone, user } = {}) => 
   const where = {};
   if (code) where.tracking_code = code;
   if (cleanPhone) where.phone = cleanPhone;
-  if (user?.role === "branch_manager") {
+  if (user && user.role !== "owner") {
     where.branch_id = user.branch_id;
   }
 
@@ -550,7 +550,7 @@ export const updateOrderStatusService = async ({ id, status, user }) => {
   }
   const order = await orderModel.findByPk(id);
   if (!order) throw new AppError(404, "Order Not Found!");
-  if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
+  if (user.role !== "owner" && user.branch_id !== order.branch_id) {
     throw new AppError(403, "You are not authorized to update this order!");
   }
   if (["delivered", "completed", "cancelled"].includes(order.order_status)) {
@@ -576,7 +576,7 @@ export const updatePaymentStatusService = async ({ id, status, user }) => {
   }
   const order = await orderModel.findByPk(id);
   if (!order) throw new AppError(404, "الطلب غير موجود");
-  if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
+  if (user.role !== "owner" && user.branch_id !== order.branch_id) {
     throw new AppError(403, "غير مصرح لك بتعديل هذا الطلب");
   }
   order.payment_status = status;
@@ -622,7 +622,7 @@ export const updateOrderService = async ({
   if (!user) {
     where.phone = cleanPhone;
   }
-  if (user?.role === "branch_manager") {
+  if (user && user.role !== "owner") {
     where.branch_id = user.branch_id;
   }
 
@@ -769,7 +769,7 @@ export const updateOrderItemStatusService = async ({ id, itemId, item_status, us
 
   const order = await orderModel.findByPk(id);
   if (!order) throw new AppError(404, "الطلب غير موجود");
-  if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
+  if (user.role !== "owner" && user.branch_id !== order.branch_id) {
     throw new AppError(403, "غير مصرح لك بتعديل هذا الطلب");
   }
 
@@ -815,7 +815,7 @@ export const addOrderPaymentsService = async ({ id, payments = [], user }) => {
     if (order.order_status === "cancelled") {
       throw new AppError(400, "لا يمكن تحصيل طلب ملغي");
     }
-    if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
+    if (user.role !== "owner" && user.branch_id !== order.branch_id) {
       throw new AppError(403, "غير مصرح لك بالتعامل مع هذا الطلب");
     }
 
@@ -864,7 +864,7 @@ export const cancelOrderByStaffService = async ({ id, reason, user }) => {
 
   const order = await orderModel.findByPk(id);
   if (!order) throw new AppError(404, "الطلب غير موجود");
-  if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
+  if (uuser.role !== "owner" && user.branch_id !== order.branch_id) {
     throw new AppError(403, "غير مصرح لك بإلغاء هذا الطلب");
   }
   if (order.order_status === "cancelled") {
@@ -890,7 +890,7 @@ export const refundOrderService = async ({ id, refund_type, amount, method, reas
   try {
     const order = await orderModel.findByPk(id, { transaction });
     if (!order) throw new AppError(404, "الطلب غير موجود");
-    if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
+    if (user.role !== "owner" && user.branch_id !== order.branch_id) {
       throw new AppError(403, "غير مصرح لك بعمل مرتجع لهذا الطلب");
     }
 

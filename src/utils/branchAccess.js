@@ -8,7 +8,7 @@ import { AppError } from "./AppError.js";
 export const assertBranchAccess = (user, targetBranchId) => {
   if (!user || user.role === "owner") return;
 
-  if (user.role === "branch_manager") {
+  if (user.role !== "owner") {
     if (!user.branch_id || user.branch_id !== targetBranchId) {
       throw new AppError(403, "غير مصرح لك بالتعامل مع فرع آخر غير فرعك");
     }

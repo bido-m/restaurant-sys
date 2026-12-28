@@ -6,10 +6,10 @@ import { authentication } from "../../middleware/authentication.middle.js";
 
 const router = Router();
 
-router.route("/").get(apiAuth, authentication, authorization([]), customer.getAll);
+router.route("/").get(apiAuth, authentication, authorization(["owner","branch_manager","cashier"]), customer.getAll);
 
-router.route("/vip").get(apiAuth, authentication, authorization([]), customer.getAllVip);
+router.route("/vip").get(apiAuth, authentication, authorization(["owner","branch_manager","cashier"]), customer.getAllVip);
 
-router.route("/:id").get(apiAuth, authentication, authorization([]), customer.getOne);
+router.route("/:id").get(apiAuth, authentication, authorization(["owner","branch_manager","cashier"]), customer.getOne);
 
 export default router;

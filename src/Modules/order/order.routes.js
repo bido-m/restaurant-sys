@@ -28,7 +28,7 @@ const validateOrderId = validationMiddle(uuidParamSchema("id", "Order ID"));
 const managerAccess = [
   apiAuth,
   authentication,
-  authorization(["owner", "branch_manager"]),
+  authorization(["owner", "branch_manager", "cashier", "kitchen"]),
 ];
 
 // Create Order (Public/Customer or In-branch with apiAuth)
