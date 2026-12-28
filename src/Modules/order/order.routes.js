@@ -32,7 +32,6 @@ const managerAccess = [
 ];
 
 // Create Order (Public/Customer or In-branch with apiAuth)
-router.post("/preview", apiAuth, validationMiddle(previewOrderSchema), previewOrder);
 router.post("/", apiAuth, validationMiddle(createOrderSchema), createOrder);
 
 // Get All Orders (Admin or Branch Manager)

@@ -67,7 +67,7 @@ export const cancelOrderByStaffService = async ({ id, reason, user }) => {
 
   const order = await orderModel.findByPk(id);
   if (!order) throw new AppError(404, "الطلب غير موجود");
-  if (uuser.role !== "owner" && user.branch_id !== order.branch_id) {
+  if (user.role !== "owner" && user.branch_id !== order.branch_id) {
     throw new AppError(403, "غير مصرح لك بإلغاء هذا الطلب");
   }
   if (order.order_status === "cancelled") {

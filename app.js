@@ -40,7 +40,7 @@ app.use("/sales", allRouter.salesRouter);
 app.use("/kitchen-stations", allRouter.kitchenStationRouter);
 app.use("/shifts", allRouter.shiftRouter);
 app.use("/analytics", allRouter.analyticsRouter);
-app.use("/complaint", allRouter.complaintRouter);
+app.use("/complaints", allRouter.complaintRouter);
 app.get(
   "/menu",
   apiAuth,
