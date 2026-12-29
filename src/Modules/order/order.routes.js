@@ -25,57 +25,56 @@ import {
 
 const router = Router();
 const validateOrderId = validationMiddle(uuidParamSchema("id", "Order ID"));
-const managerAccess = [
+const staffAccess = [
   apiAuth,
   authentication,
   authorization(["owner", "branch_manager", "cashier", "kitchen"]),
 ];
+const cashierAccess = [
+  apiAuth,
+  authentication,
+  authorization(["owner", "branch_manager", "cashier"]),
+];
+const managerAccess = [
+  apiAuth,
+  authentication,
+  authorization(["owner", "branch_manager"]),
+];
 
-// Create Order (Public/Customer or In-branch with apiAuth)
 router.post("/preview", apiAuth, validationMiddle(previewOrderSchema), previewOrder);
 router.post("/", apiAuth, validationMiddle(createOrderSchema), createOrder);
 
-// Get All Orders (Admin or Branch Manager)
 router.get(
   "/",
-  ...managerAccess,
+  ...staffAccess,
   validationMiddle(getOrdersQuerySchema),
   getAllOrders,
 );
 
-// Get One Order by ID (Admin or Branch Manager)
-router.get("/:id", ...managerAccess, validateOrderId, getOneOrder);
+router.get("/:id", ...staffAccess, validateOrderId, getOneOrder);
 
-// Update Order Status (Admin or Branch Manager)
 router.patch(
   "/:id/status",
-  ...managerAccess,
+  ...staffAccess,
   validationMiddle(updateOrderStatusSchema),
   updateStatus,
 );
 router.patch(
   "/:id",
-  ...managerAccess,
+  ...staffAccess,
   validationMiddle(updateOrderStatusSchema),
   updateStatus,
 );
 
 router.patch(
   "/:id/payment-status",
-  ...managerAccess,
+  ...cashierAccess,
   updatePaymentStatus,
 );
 
-router.post(
-  "/preview",
-  apiAuth,
-  validationMiddle(previewOrderSchema),
-  previewOrder,
-);
+router.patch("/:id/items/:itemId/status", ...staffAccess, updateOrderItemStatus);
 
-router.patch("/:id/items/:itemId/status", ...managerAccess, updateOrderItemStatus);
-
-router.post("/:id/payments", ...managerAccess, addOrderPayments);
+router.post("/:id/payments", ...cashierAccess, addOrderPayments);
 
 router.post("/:id/cancel", ...managerAccess, cancelOrderByStaff);
 

@@ -22,18 +22,23 @@ import {
 } from "./shift.validation.js";
 
 const router = Router();
-const access = [
+const cashierAccess = [
   apiAuth,
   authentication,
   authorization(["owner", "branch_manager", "cashier"]),
 ];
+const managerAccess = [
+  apiAuth,
+  authentication,
+  authorization(["owner", "branch_manager"]),
+];
 
-router.post("/open", ...access, validationMiddle(openShiftSchema), openShift);
-router.get("/current", ...access, getCurrentShift);
-router.get("/", ...access, validationMiddle(getShiftsQuerySchema), getShifts);
-router.post("/:id/close", ...access, validationMiddle(closeShiftSchema), closeShift);
-router.get("/:id/report", ...access, validationMiddle(shiftIdSchema), getShiftReport);
-router.post("/:shiftId/movements", ...access, validationMiddle(addMovementSchema), addMovement);
-router.get("/:shiftId/movements", ...access, validationMiddle(shiftParamSchema), getMovements);
+router.post("/open", ...cashierAccess, validationMiddle(openShiftSchema), openShift);
+router.get("/current", ...cashierAccess, getCurrentShift);
+router.get("/", ...managerAccess, validationMiddle(getShiftsQuerySchema), getShifts);
+router.post("/:id/close", ...cashierAccess, validationMiddle(closeShiftSchema), closeShift);
+router.get("/:id/report", ...managerAccess, validationMiddle(shiftIdSchema), getShiftReport);
+router.post("/:shiftId/movements", ...cashierAccess, validationMiddle(addMovementSchema), addMovement);
+router.get("/:shiftId/movements", ...cashierAccess, validationMiddle(shiftParamSchema), getMovements);
 
 export default router;
