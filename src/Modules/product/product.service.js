@@ -9,6 +9,7 @@ import { orderDetailsModel } from "../../DB/Models/orderDetails.model.js";
 import { AppError } from "../../utils/AppError.js";
 import { assertBranchAccess, parsePagination } from "../../utils/branchAccess.js";
 import { buildActiveDiscountWhere } from "../../utils/discountHelpers.js";
+import { withCache } from "../../utils/ttlCache.js";
 import { Op } from "sequelize";
 
 const createProduct = async (data = {}, user) => {
@@ -42,7 +43,6 @@ const createProduct = async (data = {}, user) => {
   });
 };
 
-import { withCache } from "../../utils/ttlCache.js";
 
 const getAllProducts = async (query = {}) => {
   return withCache(`products:${query.page || ""}:${query.limit || ""}`, 60_000, async () => {

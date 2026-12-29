@@ -30,17 +30,8 @@ const staffAccess = [
   authentication,
   authorization(["owner", "branch_manager", "cashier", "kitchen"]),
 ];
-const cashierAccess = [
-  apiAuth,
-  authentication,
-  authorization(["owner", "branch_manager", "cashier"]),
-];
-const managerAccess = [
-  apiAuth,
-  authentication,
-  authorization(["owner", "branch_manager"]),
-];
 
+// Create Order (Public/Customer or In-branch with apiAuth)
 router.post("/preview", apiAuth, validationMiddle(previewOrderSchema), previewOrder);
 router.post("/", apiAuth, validationMiddle(createOrderSchema), createOrder);
 
