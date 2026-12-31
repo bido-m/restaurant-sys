@@ -22,25 +22,25 @@ app.use(
   }),
 );
 
-app.use("/auth", allRouter.authRouter);
-app.use("/branch", allRouter.branchRouter);
-app.use("/delivery", allRouter.deliveryZoneRouter);
-app.use("/user", allRouter.userRouter);
-app.use("/addition", allRouter.additionRouter);
-app.use("/category", allRouter.categoryRouter);
-app.use("/discount", allRouter.discountRouter);
-app.use("/product", allRouter.productRouter);
-app.use("/size", allRouter.sizeRouter);
-app.use("/order", allRouter.orderRouter);
-app.use("/ai", allRouter.aiRouter);
-app.use("/channels", allRouter.channelRouter);
-app.use("/webhooks", allRouter.metaWebhookRouter);
-app.use("/customers", allRouter.customerRouter);
-app.use("/sales", allRouter.salesRouter);
-app.use("/kitchen-stations", allRouter.kitchenStationRouter);
-app.use("/shifts", allRouter.shiftRouter);
-app.use("/analytics", allRouter.analyticsRouter);
-app.use("/complaints", allRouter.complaintRouter);
+app.use("/hakonamatata/auth", allRouter.authRouter);
+app.use("/hakonamatata/branch", allRouter.branchRouter);
+app.use("/hakonamatata/delivery", allRouter.deliveryZoneRouter);
+app.use("/hakonamatata/user", allRouter.userRouter);
+app.use("/hakonamatata/addition", allRouter.additionRouter);
+app.use("/hakonamatata/category", allRouter.categoryRouter);
+app.use("/hakonamatata/discount", allRouter.discountRouter);
+app.use("/hakonamatata/product", allRouter.productRouter);
+app.use("/hakonamatata/size", allRouter.sizeRouter);
+app.use("/hakonamatata/order", allRouter.orderRouter);
+app.use("/hakonamatata/ai", allRouter.aiRouter);
+app.use("/hakonamatata/channels", allRouter.channelRouter);
+app.use("/hakonamatata/webhooks", allRouter.metaWebhookRouter);
+app.use("/hakonamatata/customers", allRouter.customerRouter);
+app.use("/hakonamatata/sales", allRouter.salesRouter);
+app.use("/hakonamatata/kitchen-stations", allRouter.kitchenStationRouter);
+app.use("/hakonamatata/shifts", allRouter.shiftRouter);
+app.use("/hakonamatata/analytics", allRouter.analyticsRouter);
+app.use("/hakonamatata/complaints", allRouter.complaintRouter);
 app.get(
   "/menu",
   apiAuth,
