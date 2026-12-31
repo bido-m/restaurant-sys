@@ -1,3 +1,6 @@
+import Joi from "joi";
+import { uuidField } from "../../utils/validationHelpers.js";
+
 export const analyticsQuerySchema = {
   query: Joi.object({
     range: Joi.string().valid("day", "week", "month").optional()
